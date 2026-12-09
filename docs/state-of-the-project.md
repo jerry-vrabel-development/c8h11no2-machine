@@ -1,7 +1,7 @@
 # State of the Project — The C8H11NO2 Machine
 
 > **Status:** Living snapshot. Updated periodically as a "where are we / where are we going" doc.
-> **Last updated:** _fill in date_
+> **Last updated:** 2026-12-09
 > **Purpose:** Read this when you come back after a week away, or when you need to explain the project to someone in 5 minutes.
 
 ---
@@ -30,6 +30,12 @@ The audio is **updated, not locked.** Refinement backlog is documented at
 the top of audio-design.md. The project is moving forward with audio as
 known-pending refinement rather than blocking on full validation.
 
+**December 2026:** the project is active again after being parked behind
+Quest Log (see the 2026-10-23 decision). First step is bringing the repo up
+to a professional bar: honest README and docs, a license, then a tested
+SvelteKit scaffold with CI on every pull request (#13), then the game
+engine (#14).
+
 **Where we're heading next:** v0.3 — Mechanics Complete. Establishing the
 architectural foundation the rest of the project will build on. Deliberately
 uglier and simpler than the original roadmap suggested — proves the data
@@ -48,31 +54,36 @@ flow end-to-end without trying to polish every system.
   not v1.0. Card stat blocks designed in now to avoid retrofit later.
 - **Audio updated not locked** — v0.1 prototype values documented, refinement
   deferred to post-v0.3.
+- **Art never blocks play** (2026-10-23) — procedurally drawn molecule art
+  first, commissioned artists from proven demand. See art-plan.md.
+- **Svelte** (2026-12-09) — SvelteKit, static and prerendered, for v0.3 on.
+  Closes React vs Solid.
 
 ### Pending (open issues / decision docs)
 
 - **Pull economy** — recommendation: Option C (stockpile + force-pull). Not
   yet formally locked.
 - **Visual aesthetic** — recommendation: retro-lab. Not yet formally locked.
-- **Pixel art sourcing** — decision made: AI-assisted prototype (Phase 1)
-  → commission artist editions (Phase 2). Needs formal logging.
+- **Pixel art sourcing** — the 2026-10-23 art plan (procedural art first,
+  AI imagery prototype-only) needs reconciling with the older sourcing
+  issue (#3). Tracked in #12.
 - **Tone.js vs commissioned audio** — effectively decided by v0.1 (procedural
   is sufficient). Commission optional.
-- **React vs Solid** — pending; default React unless reason to switch.
 - **Auth strategy** — three versions documented in auth-strategy.md. Default
   plan: Version B (no-identity cloud sync) at v0.8.
 
 ### GitHub issues created
 
-5 open issues from earlier in the design phase, plus implied issues from the
-auth doc and pixel-art-sourcing decision. Worth a triage pass before v0.3.
+18 open issues: the original design decisions (#1–#6), doc follow-ups
+(#8–#12), and the v0.3 build broken into small pieces (#13–#19: scaffold,
+engine, economy, stockpile, creature data, IndexedDB, the full loop).
 
 ---
 
 ## The full roadmap (current view)
 
 - **v0.1 — Audio spike** ✅ complete
-- **v0.3 — Mechanics complete** ← currently scoping
+- **v0.3 — Mechanics complete** ← next; scaffold (#13) first
 - **v0.5 — Feature-complete alpha** — all systems present, polish low
 - **v0.8 — Polish + PWA + (likely) Version B auth**
 - **v1.0 — Public launch**
@@ -138,8 +149,10 @@ deliberately rather than starting reactively.
 Honest list of things this project doesn't yet have an answer for:
 
 - **Domain name** — no domain registered yet
-- **Hosting decision** — Cloudflare Pages, Netlify, Vercel all candidates
-- **License** — README says "TBD (probably MIT)"
+- **Hosting** — GitHub Pages today (deploys from `main`); fine until a
+  custom domain or custom headers are needed
+- **Art license terms** — code is MIT (2026-12-09); commissioned art
+  needs its own terms per artist
 - **Privacy policy / about page content** — needed before public launch
 - **Analytics strategy** — defaults to none; needs explicit decision before
   launch ("we collect nothing" is itself a position worth stating publicly)
@@ -156,7 +169,15 @@ Honest list of things this project doesn't yet have an answer for:
 
 A periodic gut-check section. Update honestly each time.
 
-**As of this snapshot:**
+**Repo health (2026-12-09, checked):**
+- The spike builds cleanly with strict TypeScript
+- No tests, lint or PR checks yet; CI only builds and deploys `main` (#13)
+- Dev tooling is behind (Vite 5, TypeScript 5) and `npm audit` flags 5
+  issues in the Vite/esbuild dev server, not in the shipped app (#13)
+- The roll uses `Math.random`; the spec calls for `crypto.getRandomValues`
+  and a pity timer (#14)
+
+**Gut check (from the June 2026 snapshot):**
 - Design phase is mature; documentation is solid
 - v0.1 audio spike validated the core hypothesis
 - Architecture is unwritten but conceptually clear

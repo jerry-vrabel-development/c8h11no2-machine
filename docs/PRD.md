@@ -1,8 +1,8 @@
 # Product Requirements Document — The C8H11NO2 Machine
 
 > **Status:** Draft v0.1
-> **Last updated:** _fill in_
-> **Owner:** _you_
+> **Last updated:** 2026-12-09
+> **Owner:** Jerry Vrabel
 
 ---
 
@@ -16,7 +16,7 @@ People love collecting. People love reward loops. Most apps that use these mecha
 
 ## 3. Target user
 
-_Fill in. Starter hypotheses:_
+Starter hypotheses, not yet tested with real users:
 - **Primary:** Design/dev-curious folks who appreciate meta-humor and well-crafted micro-experiences. They'll install it, show friends, and ironically check it daily.
 - **Secondary:** Collectors / completionists who genuinely enjoy filling a set, regardless of the joke.
 - **Anti-persona:** Anyone seeking real reward, gambling, or a serious productivity tool.
