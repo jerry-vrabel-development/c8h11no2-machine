@@ -1,1 +1,12 @@
+# Windows/WSL download metadata
 *:Zone.Identifier
+
+node_modules/
+build/
+.svelte-kit/
+coverage/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log

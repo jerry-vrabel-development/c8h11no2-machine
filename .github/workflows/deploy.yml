@@ -12,29 +12,36 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
+          cache: npm
 
       - name: Install dependencies
-        working-directory: c8h11no2-machine
         run: npm ci
 
-      - name: Build
-        working-directory: c8h11no2-machine
-        run: npm run build
+      # Never deploy something that fails the same checks as a pull request.
+      - name: Check
+        run: npm run check
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: Build
+        run: npm run build
+        env:
+          # GitHub Pages serves this repo under /c8h11no2-machine
+          BASE_PATH: /c8h11no2-machine
+
+      - uses: actions/upload-pages-artifact@v5
         with:
-          path: c8h11no2-machine/dist
+          path: build
 
   deploy:
     needs: build
@@ -43,5 +50,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: deployment

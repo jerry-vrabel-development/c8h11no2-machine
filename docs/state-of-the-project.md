@@ -32,9 +32,9 @@ known-pending refinement rather than blocking on full validation.
 
 **December 2026:** the project is active again after being parked behind
 Quest Log (see the 2026-10-23 decision). First step is bringing the repo up
-to a professional bar: honest README and docs, a license, then a tested
-SvelteKit scaffold with CI on every pull request (#13), then the game
-engine (#14).
+to a professional bar: honest README and docs and a license (#20, merged),
+then a tested SvelteKit scaffold with CI on every pull request (#13), then
+the game engine (#14).
 
 **Where we're heading next:** v0.3 — Mechanics Complete. Establishing the
 architectural foundation the rest of the project will build on. Deliberately
@@ -169,13 +169,14 @@ Honest list of things this project doesn't yet have an answer for:
 
 A periodic gut-check section. Update honestly each time.
 
-**Repo health (2026-12-09, checked):**
-- The spike builds cleanly with strict TypeScript
-- No tests, lint or PR checks yet; CI only builds and deploys `main` (#13)
-- Dev tooling is behind (Vite 5, TypeScript 5) and `npm audit` flags 5
-  issues in the Vite/esbuild dev server, not in the shipped app (#13)
-- The roll uses `Math.random`; the spec calls for `crypto.getRandomValues`
-  and a pity timer (#14)
+**Repo health (2026-12-09, after the scaffold, #13):**
+- SvelteKit app at the repo root; the spike's audio and debug panel run in it
+- `npm run check` (lint, format, typecheck, tests) runs in CI on every pull
+  request; deploys also run it first
+- Current tooling (Vite 8, SvelteKit 3, TypeScript 6); `npm audit` is clean
+- Fonts self-hosted; no third-party requests
+- The roll still uses `Math.random`; the spec calls for
+  `crypto.getRandomValues` and a pity timer (#14)
 
 **Gut check (from the June 2026 snapshot):**
 - Design phase is mature; documentation is solid
