@@ -27,6 +27,26 @@
 
 ## Entries
 
+> Entries before 2026-10-23 were first logged without a day; their dates are the day each entry was committed to this repo.
+
+### 2026-12-09 — Svelte (SvelteKit, static) for the v0.3 app
+
+**Decision:** Build v0.3 onward in Svelte 5 with SvelteKit and `adapter-static`, prerendered, as a fully static PWA with no server. The game engine stays plain TypeScript with no Svelte imports, so it can be tested on its own and reused by the v1.5 game layer. Closes the React vs Solid question (#5, #11).
+
+**Context:** The tech spec defaulted to React; the v0.1 spike is plain TypeScript with no framework. The scaffold (#13) can't start until this is settled. The app is animation-heavy, has a 300KB gzipped JS budget, and has to stay maintainable by one person working sporadically.
+
+**Alternatives considered:**
+- React — what the spec assumed and what most reviewers expect, but the largest runtime of the options, and animations usually pull in another library (Framer Motion)
+- Solid — small and fast, but a smaller ecosystem than either React or Svelte
+- No framework — what the spike uses; fine for one screen, but the collection, badges, settings and first-run screens would mean hand-writing the component and routing layer
+- Plain Svelte with Vite, no SvelteKit — slightly less to learn, but SvelteKit adds file-based routing, prerendering and a built-in service worker hook, and matches Jerry's recent projects
+
+**Trade-offs accepted:** Svelte is less common in job listings than React. SvelteKit brings conventions (`+page.svelte`, `$lib`) that are overkill for a single screen and pay off at five. The spike's DOM code gets rewritten as components rather than reused as-is; the audio module moves over unchanged.
+
+**Revisit when:** The bundle budget is at risk, or a needed library only exists for React.
+
+---
+
 ### 2026-10-23 — Art never blocks play; card game goes print-and-play first
 
 **Decision:** Playtest and release the card game with procedurally drawn molecule art first; commission artists from proven demand, on fee + royalty terms with credit on every card. See `art-plan.md`.
@@ -41,7 +61,7 @@
 
 **Revisit when:** Quest Log is mature enough to work on both, or an artist relationship forms sooner.
 
-### 2026-XX-XX — Audio updated, not locked
+### 2026-06-09 — Audio updated, not locked
 
 **Decision:** Update `audio-design.md` with v0.1 prototype values and ship into v0.3 with audio as known-pending refinement, rather than blocking on full validation. Refinement backlog is documented at the top of the audio doc.
 
@@ -61,7 +81,7 @@
 
 ---
 
-### 2026-XX-XX — Game layer added as v1.5, not v1.0
+### 2026-06-03 — Game layer added as v1.5, not v1.0
 
 **Decision:** A Medium-weight card game ships as v1.5, after v1.0 (collection-only) is live and validated. Card-bible.md gets stats and keywords designed in now to avoid retrofitting later.
 
@@ -82,7 +102,7 @@
 
 ---
 
-### 2026-XX-XX — Card families derive from C₈H₁₁NO₂ atoms
+### 2026-06-03 — Card families derive from C₈H₁₁NO₂ atoms
 
 **Decision:** The five card families are Carbon, Hydrogen, Nitrogen, Oxygen, and Dopamine (the full molecule, Mythic only).
 
@@ -98,7 +118,7 @@
 
 ---
 
-### 2026-XX-XX — No real money, ever
+### 2026-06-03 — No real money, ever
 
 **Decision:** The app will never accept payment in any form.
 
