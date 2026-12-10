@@ -6,12 +6,20 @@ All notable changes to this project. Dates are when the change reached `dev`.
 
 ### Added
 
+- **Game engine** (`src/lib/engine/`, #14): tier, family and edition rolls per GDD §2–4, the pity timer, and First Edition for the first 100 pulls. Pure TypeScript; ESLint blocks browser globals and UI imports there.
+- Randomness from `crypto.getRandomValues`, with unbiased integer rolls (rejection sampling). A seeded generator (SFC32) makes tests and replays exact.
+- Every pull records its raw rolls, ranges and tables, ready for transparency mode.
+- 27 engine and randomness tests, including 100,000-pull runs that match the published rates and confirm the effective Legendary+ rate with pity (≈1.57%).
+- The reveal shows the family and edition; the debug panel shows pulls and the pity counter.
+
 - SvelteKit 3 app (Svelte 5, static, prerendered) at the repo root, replacing the plain Vite spike folder (#13).
 - `npm run check`: ESLint (type-aware), Prettier, svelte-check and Vitest. 13 unit tests for the tier table, roll and pull timing.
 - CI on every pull request into `dev` or `main`; the Pages deploy runs the same checks before publishing.
 - Dependabot for npm and GitHub Actions, targeting `dev`.
 
 ### Changed
+
+- Pulls use the engine instead of the spike's `Math.random` roll. Forced tiers from the debug panel skip the engine and don't count as pulls. "Reset counter" is now "reset all" and resets the engine too.
 
 - The spike's pull loop and debug panel are now Svelte components; the sound (`src/lib/audio.ts`) is unchanged apart from one fix below.
 - Tone.js loads on the first pull instead of with the page (about 61KB gzipped off the first load).

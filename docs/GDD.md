@@ -46,6 +46,9 @@
 
 **Pity timer:** If a user hits 100 pulls without a Legendary+, the next pull guarantees one. Invisible to user (but visible in transparency mode).
 
+- The guaranteed pull is Legendary or Mythic at their usual 9:1 ratio.
+- **Effective rate (measured, 2026-12-10):** with the timer, Legendary+ comes up about **1.57%** of the time, not the 1.0% in the table: roughly 37% of all Legendaries and Mythics are pity pulls. Transparency mode must show this effective rate alongside the base rates (ethics.md). See decisions.md, 2026-12-10.
+
 ## 3. Card families (the atomic makeup of C₈H₁₁NO₂)
 
 Drop rates within a pull are weighted by atomic frequency in the molecule:
@@ -60,6 +63,8 @@ Drop rates within a pull are weighted by atomic frequency in the molecule:
 
 Note: family weight is *separate* from tier weight. Roll tier first, then family within that tier (Dopamine family only available at Mythic).
 
+**As built (2026-12-10):** below Mythic, families are weighted by the exact atom counts 8 : 11 : 1 : 2 (the percentages above are these rounded). **Every Mythic is Dopamine family** (card bible: both Mythics are Dopamine), so the 1% row is really "the Mythic tier".
+
 ## 4. Editions
 
 Each creature exists in multiple editions. Edition is rolled independently after creature is determined.
@@ -71,6 +76,8 @@ Each creature exists in multiple editions. Edition is rolled independently after
 | Shiny | 1.5% | Alternate color palette |
 | First Edition | special | Only available in user's first 100 pulls; stamp on card |
 | Gold | 0.5% | Gilded frame, premium chime |
+
+**First Edition, as built (decided 2026-12-10):** in a player's first 100 pulls, every card that would be Standard is First Edition instead. Holo, Shiny and Gold still roll normally. After pull 100, First Edition never drops again.
 
 A "complete set" = every creature × every edition. ~30 creatures × 5 editions = **150 unique cards**.
 

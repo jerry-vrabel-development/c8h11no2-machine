@@ -40,5 +40,29 @@ export default defineConfig(
 		rules: {
 			'svelte/button-has-type': 'error'
 		}
+	},
+	{
+		// The engine is pure TypeScript: no DOM, no storage, no framework (#14).
+		// It runs in tests, the app and later the card game.
+		files: ['src/lib/engine/**'],
+		rules: {
+			'no-restricted-globals': [
+				'error',
+				...['window', 'document', 'navigator', 'localStorage', 'sessionStorage', 'indexedDB'].map(
+					(name) => ({ name, message: 'The engine must not touch the browser.' })
+				)
+			],
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: ['svelte', 'svelte/*', '$app/*', '#lib/components/*', '#lib/audio*'],
+							message: 'The engine must not depend on UI, audio or SvelteKit.'
+						}
+					]
+				}
+			]
+		}
 	}
 );

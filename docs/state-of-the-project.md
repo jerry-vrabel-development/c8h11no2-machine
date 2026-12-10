@@ -175,8 +175,11 @@ A periodic gut-check section. Update honestly each time.
   request; deploys also run it first
 - Current tooling (Vite 8, SvelteKit 3, TypeScript 6); `npm audit` is clean
 - Fonts self-hosted; no third-party requests
-- The roll still uses `Math.random`; the spec calls for
-  `crypto.getRandomValues` and a pity timer (#14)
+- Game engine done (#14): crypto randomness, tier/family/edition rolls,
+  pity timer, tested over 100,000 seeded pulls. Engine state is in
+  memory only until saving lands (#18)
+- Open design question: pity at 100 makes the real Legendary+ rate
+  ≈1.57%, not 1%. Transparency mode must show it (decisions.md)
 
 **Gut check (from the June 2026 snapshot):**
 - Design phase is mature; documentation is solid

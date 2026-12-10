@@ -1,9 +1,14 @@
 <script lang="ts">
+	import { PITY_THRESHOLD } from '#lib/engine/engine.ts';
 	import { ANTICIPATION_SLIDER_MAX, TIERS, anticipationFromSlider, type Tier } from '#lib/tiers.ts';
 
 	interface Props {
 		/** True while a pull is running; forcing a tier waits until it's done. */
 		busy: boolean;
+		/** Real pulls so far (forced pulls don't count). */
+		pullCount: number;
+		/** Pulls in a row without a Legendary or Mythic. */
+		pityCounter: number;
 		skipAnticipation: boolean;
 		/** Fixed anticipation length in seconds, or null for the weighted random default. */
 		anticipationSeconds: number | null;
@@ -13,6 +18,8 @@
 
 	let {
 		busy,
+		pullCount,
+		pityCounter,
 		skipAnticipation = $bindable(),
 		anticipationSeconds = $bindable(),
 		onforce,
@@ -51,6 +58,18 @@
 			✕
 		</button>
 	</div>
+
+	<!-- A first glimpse of transparency mode (ethics.md): the real engine state. -->
+	<dl class="section stats">
+		<div>
+			<dt>pulls</dt>
+			<dd>{pullCount}</dd>
+		</div>
+		<div>
+			<dt>pity</dt>
+			<dd>{pityCounter} / {PITY_THRESHOLD}</dd>
+		</div>
+	</dl>
 
 	<div class="section">
 		<div class="label" id="force-label">force tier</div>
@@ -103,7 +122,7 @@
 	</div>
 
 	<div class="section">
-		<button type="button" class="btn" onclick={onreset}>reset counter</button>
+		<button type="button" class="btn" onclick={onreset}>reset all</button>
 	</div>
 </section>
 
@@ -220,6 +239,21 @@
 	}
 	.close:hover {
 		color: var(--text);
+	}
+
+	/* ── Engine state ── */
+	.stats {
+		display: flex;
+		gap: 16px;
+	}
+	.stats dt {
+		font-size: 9px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+	.stats dd {
+		color: var(--text);
+		font-variant-numeric: tabular-nums;
 	}
 
 	/* ── Sections ── */
