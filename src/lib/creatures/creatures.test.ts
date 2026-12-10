@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { TIER_WEIGHTS } from '../engine/engine.ts';
+import {
+	TIER_WEIGHTS,
+	assertCatalog,
+	creatureOdds,
+	initialEngineState,
+	pull,
+	type EngineState
+} from '../engine/engine.ts';
+import { seededRng } from '../engine/rng.ts';
 import { CREATURES, creatureById } from './creatures.ts';
 
 const HEX = /^#[0-9a-f]{6}$/;
@@ -60,5 +68,44 @@ describe('creature data', () => {
 	it('finds creatures by id', () => {
 		expect(creatureById('C-01').name).toBe('Graphyte');
 		expect(() => creatureById('X-99')).toThrow(RangeError);
+	});
+});
+
+describe('the real catalog in the engine', () => {
+	it('can serve every pull: a creature in every tier', () => {
+		expect(() => assertCatalog(CREATURES)).not.toThrow();
+	});
+
+	it('gives every creature a chance, and the chances add up to 1', () => {
+		const odds = creatureOdds(CREATURES);
+		expect(odds.size).toBe(CREATURES.length);
+		for (const c of CREATURES) expect(odds.get(c.id), c.id).toBeGreaterThan(0);
+		expect([...odds.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+	});
+
+	it('weights creatures in a tier by family: the Rares go 8 : 11 : 2', () => {
+		const odds = creatureOdds(CREATURES);
+		expect(odds.get('C-03')).toBeCloseTo(0.1 * (8 / 21), 12);
+		expect(odds.get('H-02')).toBeCloseTo(0.1 * (11 / 21), 12);
+		expect(odds.get('O-02')).toBeCloseTo(0.1 * (2 / 21), 12);
+		// Bolt Mite is the only Uncommon so far: every Uncommon pull.
+		expect(odds.get('N-01')).toBeCloseTo(0.25, 12);
+	});
+
+	it('lands on each creature at its published odds over 200,000 seeded pulls', () => {
+		const N = 200_000;
+		const odds = creatureOdds(CREATURES);
+		const counts = new Map<string, number>();
+		const rng = seededRng(1919);
+		// Same state every time: plain odds, no pity or reservoir rewards.
+		const steady: EngineState = { ...initialEngineState, pullCount: 1000 };
+		for (let i = 0; i < N; i++) {
+			const { creatureId } = pull(steady, rng, CREATURES).result;
+			counts.set(creatureId, (counts.get(creatureId) ?? 0) + 1);
+		}
+		for (const [id, p] of odds) {
+			const sd = Math.sqrt(N * p * (1 - p));
+			expect(Math.abs((counts.get(id) ?? 0) - N * p), id).toBeLessThanOrEqual(5 * sd);
+		}
 	});
 });

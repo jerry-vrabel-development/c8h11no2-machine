@@ -1,11 +1,13 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { initialEngineState, pull, type EngineState } from '../engine/engine.ts';
+import { initialEngineState, pull as enginePull, type EngineState } from '../engine/engine.ts';
 import { seededRng } from '../engine/rng.ts';
 import {
 	HISTORY_LIMIT,
 	MIGRATIONS,
+	addToCard,
 	defaultSettings,
+	loadCollection,
 	loadGame,
 	openGameDb,
 	recentPulls,
@@ -15,6 +17,10 @@ import {
 	type GameDb,
 	type Migration
 } from './db.ts';
+import { TEST_CATALOG } from '../engine/test-catalog.ts';
+
+const pull = (state: EngineState, rng: Parameters<typeof enginePull>[1]) =>
+	enginePull(state, rng, TEST_CATALOG);
 
 let counter = 0;
 const opened: GameDb[] = [];
@@ -195,5 +201,64 @@ describe('schema migrations', () => {
 		const again = await openGameDb({ name, migrations: [...MIGRATIONS, v2] });
 		opened.push(again);
 		expect(runs).toBe(1);
+	});
+});
+
+describe('the collection', () => {
+	it('saves each pull’s card, counting repeats', async () => {
+		const { db } = await freshDb();
+		const state = await pullAndSave(db, 300);
+		const cards = await loadCollection(db);
+		const total = cards.reduce((sum, c) => sum + c.count, 0);
+		expect(total).toBe(state.pullCount);
+		for (const card of cards) {
+			expect(card.key).toBe(`${card.creatureId}:${card.edition}`);
+			expect(card.firstPullNumber).toBeGreaterThanOrEqual(1);
+		}
+		// Every pull in the history is in the collection.
+		for (const { result } of await recentPulls(db)) {
+			expect(
+				cards.some((c) => c.creatureId === result.creatureId && c.edition === result.edition)
+			).toBe(true);
+		}
+	});
+
+	it('remembers when each card was first pulled', async () => {
+		const { db } = await freshDb();
+		await pullAndSave(db, 1);
+		const [card] = await loadCollection(db);
+		expect(card).toMatchObject({ count: 1, firstPullNumber: 1, firstAt: 1_000 });
+	});
+
+	it('adds nothing for a refused (two-tab) pull', async () => {
+		const { db } = await freshDb();
+		const a = pull(initialEngineState, seededRng(1));
+		const b = pull(initialEngineState, seededRng(2));
+		await savePull(db, a.result, a.state);
+		await savePull(db, b.result, b.state);
+		expect((await loadCollection(db)).reduce((n, c) => n + c.count, 0)).toBe(1);
+	});
+
+	it('is wiped by reset', async () => {
+		const { db } = await freshDb();
+		await pullAndSave(db, 10);
+		await resetGame(db);
+		expect(await loadCollection(db)).toEqual([]);
+	});
+});
+
+describe('addToCard', () => {
+	it('starts a new card at 1 and adds to an existing one', () => {
+		const first = addToCard(undefined, { creatureId: 'C-01', edition: 'holo', pullNumber: 7 }, 5);
+		expect(first).toEqual({
+			key: 'C-01:holo',
+			creatureId: 'C-01',
+			edition: 'holo',
+			count: 1,
+			firstPullNumber: 7,
+			firstAt: 5
+		});
+		const second = addToCard(first, { creatureId: 'C-01', edition: 'holo', pullNumber: 9 }, 6);
+		expect(second).toEqual({ ...first, count: 2 });
 	});
 });

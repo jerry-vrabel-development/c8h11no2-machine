@@ -1,7 +1,7 @@
 # Roadmap — The C8H11NO2 Machine
 
 > **Status:** Draft v0.2 · **Last updated:** 2026-12-09
-> v0.1 is done. v0.3 is next, built in Svelte (decided 2026-12-09) and tracked in GitHub issues #13–#19.
+> v0.1 is done. v0.3's exit criteria are met on `dev` (2026-12-10, #13–#19): pull → card → save → collection works end to end. Still open from v0.3: the pull stockpile (#16), waiting on the pull-economy decision (#1).
 
 ---
 
@@ -23,13 +23,14 @@
 
 **Goal:** All systems present in rough form.
 
-- [ ] 5 tiers with correct drop rates
-- [ ] All 5 families represented
-- [ ] At least 10 creatures arted (placeholder art OK)
-- [ ] Editions: Standard + Holo
-- [ ] Molecule counter + reservoir
-- [ ] IndexedDB persistence
-- [ ] Basic collection grid
+- [x] Tiers with correct drop rates (six tiers, tested over 100,000 pulls)
+- [x] All 5 families represented
+- [x] At least 10 creatures arted (13, procedural placeholder art)
+- [x] Editions: all five (Standard, First Edition, Holo, Shiny, Gold)
+- [x] Molecule counter + reservoir
+- [x] IndexedDB persistence
+- [x] Basic collection grid
+- [ ] Pull stockpile (#16, waiting on #1)
 
 **Exit criteria:** Pull → card → save → see it in collection. Full data flow works.
 

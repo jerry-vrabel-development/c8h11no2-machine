@@ -75,8 +75,16 @@
 - **Rarity:** Epic — the chase Carbon
 - **Visual:** TBD — crystalline, refractive, 16×16 pixel art with prismatic sparkle
 
-### C-03 through C-08 — TBD
-_Suggested directions: charcoal critter, fullerene (soccer-ball shape), nanotube serpent, coal lump, organic chain wiggler, methane bubble._
+### C-03 — Nanotube Serpent
+- **Family:** Carbon
+- **Rarity:** Rare
+- **Visual:** A long coiled snake made of hexagon mesh, graphite gray with silver highlights; its mouth is the open end of the tube.
+- **Animation idle:** A slow coil-and-sway.
+- **Flavor text:** *"Roll a sheet of me up tight and I'm stronger than steel."*
+- **Lore hook:** Carbon nanotubes are graphene sheets rolled into cylinders, far stronger than steel for their weight.
+
+### C-04 through C-08 — TBD
+_Suggested directions: charcoal critter, fullerene (soccer-ball shape), coal lump, organic chain wiggler, methane bubble._
 
 ---
 
@@ -95,8 +103,16 @@ _Suggested directions: charcoal critter, fullerene (soccer-ball shape), nanotube
   - Shiny: bright magenta (excited state)
   - Gold: glowing gold halo
 
-### H-02 through H-08 — TBD
-_Suggested directions: water-droplet sprite, sun flare wisp, balloon spirit, plasma serpent, fusion star (Epic), tritium ghost (Rare, half-life joke)._
+### H-02 — Tritium Ghost
+- **Family:** Hydrogen
+- **Rarity:** Rare
+- **Visual:** A pale green, faintly glowing ghost with a three-dot core (one proton, two neutrons); its edges fade in and out.
+- **Animation idle:** Dims and brightens, slowly.
+- **Flavor text:** *"Here today. Half here in twelve years."*
+- **Lore hook:** Tritium is hydrogen with two extra neutrons. It's radioactive, with a half-life of about 12.3 years, and powers glowing exit signs and watch dials.
+
+### H-03 through H-08 — TBD
+_Suggested directions: water-droplet sprite, sun flare wisp, balloon spirit, plasma serpent, fusion star (Epic)._
 
 ---
 
@@ -135,8 +151,16 @@ _Suggested directions: ammonia cloud, laughing-gas spirit (literally laughs on t
   - Shiny: deep ocean blue
   - Gold: golden champagne bubble
 
-### O-02 through O-06 — TBD
-_Suggested directions: ozone wisp (triangle of three), combustion sprite (Epic), rust beetle, peroxide fizz, photosynthesis leaf-spirit._
+### O-02 — Rust Beetle
+- **Family:** Oxygen
+- **Rarity:** Rare
+- **Visual:** A small round beetle with a flaky orange-brown shell and specks of iron gray showing through.
+- **Animation idle:** A slow crawling wiggle.
+- **Flavor text:** *"Patient. Very patient. Eventually, everything is mine."*
+- **Lore hook:** Rust is iron oxide: oxygen and water slowly eating iron, given enough time.
+
+### O-03 through O-06 — TBD
+_Suggested directions: ozone wisp (triangle of three), combustion sprite (Epic), peroxide fizz, photosynthesis leaf-spirit._
 
 ---
 
