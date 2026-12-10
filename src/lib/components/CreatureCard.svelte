@@ -233,6 +233,33 @@
 	.idle-flicker {
 		animation: flicker 1.2s steps(2) infinite;
 	}
+	.idle-fade {
+		animation: fade 3.2s ease-in-out infinite;
+	}
+	.idle-crawl {
+		animation: crawl 2.8s steps(4) infinite;
+	}
+	@keyframes fade {
+		0%,
+		100% {
+			opacity: 1;
+		}
+		50% {
+			opacity: 0.65;
+		}
+	}
+	@keyframes crawl {
+		0%,
+		100% {
+			transform: translateX(0) rotate(0deg);
+		}
+		25% {
+			transform: translateX(2px) rotate(2deg);
+		}
+		75% {
+			transform: translateX(-2px) rotate(-2deg);
+		}
+	}
 	@keyframes sway {
 		0%,
 		100% {

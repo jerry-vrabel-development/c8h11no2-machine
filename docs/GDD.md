@@ -63,7 +63,7 @@ Drop rates within a pull are weighted by atomic frequency in the molecule:
 
 Note: family weight is *separate* from tier weight. Roll tier first, then family within that tier (Dopamine family only available at Mythic).
 
-**As built (2026-12-10):** below Mythic, families are weighted by the exact atom counts 8 : 11 : 1 : 2 (the percentages above are these rounded). **Every Mythic is Dopamine family** (card bible: both Mythics are Dopamine), so the 1% row is really "the Mythic tier".
+**As built (2026-12-10, revised for #19):** a pull rolls its tier, then **one of that tier's written creatures**, each weighted by its family's atom count (8 : 11 : 1 : 2, Dopamine 1). So within a tier, a Hydrogen creature comes up 11 times as often as a Nitrogen one, and the family shares follow whichever creatures exist. Every Mythic is Dopamine. Each creature's exact odds are computed and shown in the collection. See decisions.md.
 
 ## 4. Editions
 

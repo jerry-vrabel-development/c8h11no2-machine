@@ -38,7 +38,7 @@ export interface PullRecord {
 	readonly result: PullResult;
 }
 
-/** One creature × edition in the collection. Filled in by the pull loop (#19). */
+/** One creature × edition in the collection, with how many times it's been pulled. */
 export interface CardRecord {
 	/** `${creatureId}:${edition}` */
 	readonly key: string;
@@ -49,7 +49,7 @@ export interface CardRecord {
 	readonly firstAt: number;
 }
 
-/** A badge earned. Filled in when badges land. */
+/** A badge earned. The store is ready; badges come later. */
 export interface BadgeRecord {
 	readonly id: string;
 	readonly earnedAt: number;
@@ -127,7 +127,7 @@ export async function loadGame(db: GameDb): Promise<LoadResult> {
 export type SaveResult = 'saved' | 'conflict';
 
 /**
- * Saves one pull and the engine state after it, atomically. Returns 'conflict'
+ * Saves one pull, its card and the engine state after it, atomically. Returns 'conflict'
  * (and writes nothing) if the saved game has moved on since `result` was
  * rolled, e.g. a pull in another tab.
  */
@@ -137,15 +137,18 @@ export async function savePull(
 	engine: EngineState,
 	now: number = Date.now()
 ): Promise<SaveResult> {
-	const tx = db.transaction(['profile', 'history'], 'readwrite');
+	const tx = db.transaction(['profile', 'history', 'cards'], 'readwrite');
 	const profile = await tx.objectStore('profile').get('me');
 	const savedPulls = profile?.engine.pullCount ?? 0;
 	if (savedPulls !== result.pullNumber - 1) {
 		await tx.done;
 		return 'conflict';
 	}
+	const key = cardKey(result.creatureId, result.edition);
+	const card = await tx.objectStore('cards').get(key);
 	await Promise.all([
 		tx.objectStore('profile').put({ createdAt: profile?.createdAt ?? now, engine }, 'me'),
+		tx.objectStore('cards').put(addToCard(card, result, now)),
 		tx.objectStore('history').put({ pullNumber: result.pullNumber, at: now, result }),
 		// Keep the newest HISTORY_LIMIT pulls.
 		result.pullNumber > HISTORY_LIMIT
@@ -154,6 +157,33 @@ export async function savePull(
 		tx.done
 	]);
 	return 'saved';
+}
+
+export function cardKey(creatureId: string, edition: Edition): string {
+	return `${creatureId}:${edition}`;
+}
+
+/** The card record after one more of it was pulled. Pure; also used for unsaved play. */
+export function addToCard(
+	card: CardRecord | undefined,
+	result: Pick<PullResult, 'creatureId' | 'edition' | 'pullNumber'>,
+	now: number
+): CardRecord {
+	return card
+		? { ...card, count: card.count + 1 }
+		: {
+				key: cardKey(result.creatureId, result.edition),
+				creatureId: result.creatureId,
+				edition: result.edition,
+				count: 1,
+				firstPullNumber: result.pullNumber,
+				firstAt: now
+			};
+}
+
+/** Every card collected. */
+export async function loadCollection(db: GameDb): Promise<CardRecord[]> {
+	return db.getAll('cards');
 }
 
 export async function saveSettings(db: GameDb, settings: Settings): Promise<void> {

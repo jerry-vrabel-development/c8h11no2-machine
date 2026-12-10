@@ -29,6 +29,24 @@
 
 > Entries before 2026-10-23 were first logged without a day; their dates are the day each entry was committed to this repo.
 
+### 2026-12-10 — Pulls give written creatures: tier first, then creature by family weight
+
+**Decision:** (#19, Jerry's call between "unidentified specimen" cards and "only roll what exists")
+1. The **tier roll stays as published** (60 / 25 / 10 / 4 / 0.9 / 0.1%).
+2. Then the engine picks **one of that tier's written creatures**, weighted by its family's atom count (C 8, H 11, N 1, O 2, Dopamine 1). The pull's family is that creature's family.
+3. The engine computes **each creature's exact odds** (`creatureOdds`), so transparency mode and the collection can show true per-creature chances.
+4. Every tier must have at least one creature (enforced and tested). The Rare tier was empty, so three Rares were added to the card bible: C-03 Nanotube Serpent, H-02 Tritium Ghost, O-02 Rust Beetle (drafted from the bible's own suggestions, approved by Jerry).
+
+**Context:** With only 13 creatures, many tier × family slots are empty. Placeholder cards would need migrating when real creatures fill those slots; rolling only existing creatures without keeping the tier roll would have dropped the Rare tier and made the published odds false.
+
+**Consequences:** Family rates now depend on which creatures exist; e.g. every Uncommon is Bolt Mite until more Uncommons are written. The old mismatch where the engine could roll a Legendary Nitrogen (which the bible doesn't plan) is gone. Adding a creature to the data needs no other change: it joins its tier and the odds recompute.
+
+**Alternatives considered:**
+- "Unidentified specimen" cards for empty slots — honest, but placeholder cards in collections would need migrating later
+- Nearest written creature at another tier — the card's tier wouldn't match the roll
+
+---
+
 ### 2026-12-10 — Molecules: ranges, overflow, the reservoir Mythic
 
 **Decision:** (#15)

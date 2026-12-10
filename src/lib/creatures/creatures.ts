@@ -9,6 +9,9 @@ import type { Family, Tier } from '../engine/engine.ts';
 export type SpriteForm =
 	| 'flake'
 	| 'crystal'
+	| 'tube'
+	| 'ghost'
+	| 'beetle'
 	| 'puff'
 	| 'zigzag'
 	| 'bubble'
@@ -19,7 +22,8 @@ export type SpriteForm =
 	| 'receptor';
 
 /** Small looping idle animation (visual-style.md: every creature has one). */
-export type Idle = 'sway' | 'bob' | 'spark' | 'ripple' | 'spin' | 'pulse' | 'flicker';
+export type Idle =
+	'sway' | 'bob' | 'spark' | 'ripple' | 'spin' | 'pulse' | 'flicker' | 'fade' | 'crawl';
 
 /**
  * A creature's colours, darkest to lightest. Hand-picked per creature
@@ -127,6 +131,37 @@ export const CREATURES: readonly Creature[] = [
 		placeholder: true
 	},
 	{
+		id: 'C-03',
+		name: 'Nanotube Serpent',
+		family: 'carbon',
+		tier: 'rare',
+		visual:
+			'A long coiled snake made of hexagon mesh, graphite gray with silver highlights; its mouth is the open end of the tube.',
+		flavor: "Roll a sheet of me up tight and I'm stronger than steel.",
+		lore: 'Carbon nanotubes are graphene sheets rolled into cylinders, far stronger than steel for their weight.',
+		form: 'tube',
+		idle: 'sway',
+		palette: {
+			outline: '#17181d',
+			shade: '#4b4e58',
+			body: '#7f838f',
+			light: '#b9bdc8',
+			accent: '#e3e7ef',
+			eye: '#0e0f12'
+		},
+		// No Shiny notes in the bible yet: carbon-fibre blue (a placeholder choice).
+		shiny: {
+			outline: '#081420',
+			shade: '#1d3d5c',
+			body: '#2f6b99',
+			light: '#79b2dd',
+			accent: '#d0ecff',
+			eye: '#050b12'
+		},
+		art: null,
+		placeholder: false
+	},
+	{
 		id: 'H-01',
 		name: 'Protonpuff',
 		family: 'hydrogen',
@@ -153,6 +188,39 @@ export const CREATURES: readonly Creature[] = [
 			light: '#ffd3f1',
 			accent: '#fff36b',
 			eye: '#4a0b37'
+		},
+		art: null,
+		placeholder: false
+	},
+	{
+		id: 'H-02',
+		name: 'Tritium Ghost',
+		family: 'hydrogen',
+		tier: 'rare',
+		visual:
+			'A pale green, faintly glowing ghost with a three-dot core (one proton, two neutrons); its edges fade in and out.',
+		flavor: 'Here today. Half here in twelve years.',
+		lore: "Tritium is hydrogen with two extra neutrons. It's radioactive, with a half-life of about 12.3 years, and powers glowing exit signs and watch dials.",
+		form: 'ghost',
+		idle: 'fade',
+		palette: {
+			outline: '#2c5a3a',
+			shade: '#7cc99a',
+			body: '#b8f0cc',
+			light: '#e9fff1',
+			accent: '#ff7a7a',
+			accent2: '#8d96a8',
+			eye: '#173a24'
+		},
+		// No Shiny notes in the bible yet: violet glow (a placeholder choice).
+		shiny: {
+			outline: '#3d2a66',
+			shade: '#9b7fe0',
+			body: '#cdb8ff',
+			light: '#f1eaff',
+			accent: '#ffd36a',
+			accent2: '#8d96a8',
+			eye: '#231640'
 		},
 		art: null,
 		placeholder: false
@@ -213,6 +281,39 @@ export const CREATURES: readonly Creature[] = [
 			light: '#bfe0ff',
 			accent: '#7fb6f2',
 			eye: '#020c1d'
+		},
+		art: null,
+		placeholder: false
+	},
+	{
+		id: 'O-02',
+		name: 'Rust Beetle',
+		family: 'oxygen',
+		tier: 'rare',
+		visual:
+			'A small round beetle with a flaky orange-brown shell and specks of iron gray showing through.',
+		flavor: 'Patient. Very patient. Eventually, everything is mine.',
+		lore: 'Rust is iron oxide: oxygen and water slowly eating iron, given enough time.',
+		form: 'beetle',
+		idle: 'crawl',
+		palette: {
+			outline: '#2e1407',
+			shade: '#7a3412',
+			body: '#b5581f',
+			light: '#e08a4a',
+			accent: '#f3b27a',
+			accent2: '#7d8088',
+			eye: '#1a0b03'
+		},
+		// No Shiny notes in the bible yet: copper verdigris (a placeholder choice).
+		shiny: {
+			outline: '#0d2a24',
+			shade: '#2a6f5f',
+			body: '#45a68c',
+			light: '#8fd9c2',
+			accent: '#c8f2e4',
+			accent2: '#8a6a3a',
+			eye: '#061612'
 		},
 		art: null,
 		placeholder: false

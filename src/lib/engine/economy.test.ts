@@ -5,12 +5,16 @@ import {
 	PITY_THRESHOLD,
 	TIER_WEIGHTS,
 	initialEngineState,
-	pull,
+	pull as enginePull,
 	reservoirTarget,
 	type EngineState,
 	type Tier
 } from './engine.ts';
 import { seededRng, type Rng } from './rng.ts';
+import { TEST_CATALOG } from './test-catalog.ts';
+
+const pull = (state: EngineState, rng: Parameters<typeof enginePull>[1]) =>
+	enginePull(state, rng, TEST_CATALOG);
 
 /** An Rng that returns the given raw values in order. */
 const rolls = (...values: number[]): Rng => {
@@ -34,9 +38,8 @@ const TIER_ROLL: Record<Tier, number> = {
 	mythic: 999
 };
 
-/** Raw values for one pull of `tier` with molecule roll `m` (Mythic skips the family roll). */
-const pullOf = (tier: Tier, m: number) =>
-	tier === 'mythic' ? rolls(TIER_ROLL[tier], 0, m) : rolls(TIER_ROLL[tier], 0, 0, m);
+/** Raw values for one pull of `tier` with molecule roll `m`: tier, creature, edition, molecules. */
+const pullOf = (tier: Tier, m: number) => rolls(TIER_ROLL[tier], 0, 0, m);
 
 const steady: EngineState = { ...initialEngineState, pullCount: 1000 };
 
@@ -141,8 +144,8 @@ describe('the guaranteed Mythic', () => {
 	const owed: EngineState = { ...steady, reservoirsFilled: 1, mythicOwed: true, pityCounter: 40 };
 
 	it('makes the next pull a Mythic without rolling for tier', () => {
-		// Only edition and molecules are rolled: no tier, no family.
-		const { result, state } = pull(owed, rolls(0, 0));
+		// No tier roll: only creature, edition and molecules.
+		const { result, state } = pull(owed, rolls(0, 0, 0));
 		expect(result).toMatchObject({
 			tier: 'mythic',
 			family: 'dopamine',
@@ -158,14 +161,14 @@ describe('the guaranteed Mythic', () => {
 
 	it('comes before the pity timer, and settles it', () => {
 		const both: EngineState = { ...owed, pityCounter: PITY_THRESHOLD };
-		const { result, state } = pull(both, rolls(0, 0));
+		const { result, state } = pull(both, rolls(0, 0, 0));
 		expect(result).toMatchObject({ tier: 'mythic', reservoirReward: true, pity: false });
 		expect(state.pityCounter).toBe(0);
 	});
 
 	it('is owed again if the reward itself fills the next reservoir', () => {
 		const nearlyFull: EngineState = { ...owed, reservoirLevel: 14_900 };
-		const { result, state } = pull(nearlyFull, rolls(0, 0)); // +250
+		const { result, state } = pull(nearlyFull, rolls(0, 0, 0)); // +250
 		expect(result.filledReservoir).toBe(2);
 		expect(state.mythicOwed).toBe(true);
 	});

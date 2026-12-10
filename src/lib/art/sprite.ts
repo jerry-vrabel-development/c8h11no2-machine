@@ -225,6 +225,121 @@ const FORMS: Record<SpriteForm, Form> = {
 		g.set(6, 24, Px.accent);
 	},
 
+	/** Nanotube Serpent: a coiled tube of hexagon mesh, head and open mouth at the front. */
+	tube(g) {
+		// The body: discs along an S-curve, tail (thin) to head (thick).
+		const steps = 60;
+		for (let i = 0; i <= steps; i++) {
+			const t = i / steps;
+			const x = 6 + t * 18;
+			const y = 17 + 7 * Math.sin(t * Math.PI * 2.2 + 0.4);
+			g.disc(x, y, 1.6 + t * 2.2, Px.body);
+		}
+		// Head.
+		g.disc(25, 10.5, 4.6, Px.body);
+		shadeBody(g, 1);
+		// Hexagon mesh: a regular scatter of shade cells across the body.
+		g.recolour(
+			Px.body,
+			(x, y) => (Math.floor(x) + 2 * Math.floor(y)) % 5 === 0 && !inCircle(25, 10.5, 4.8)(x, y),
+			Px.shade
+		);
+		outline(g);
+		// The open end of the tube: a dark ring for a mouth.
+		g.set(28, 12, Px.outline);
+		g.set(29, 12, Px.outline);
+		g.set(28, 13, Px.outline);
+		g.set(29, 11, Px.accent);
+		eyes(g, 22, 8, 4);
+	},
+
+	/** Tritium Ghost: a glowing ghost with a three-dot nucleus (one proton, two neutrons). */
+	ghost(g) {
+		const cx = 16;
+		g.fill(
+			(x, y) =>
+				inCircle(cx, 13, 9.5)(x, y) ||
+				(y >= 13 && y <= 25 && Math.abs(x - cx) <= 9.5) ||
+				// A wavy hem: three rounded tails.
+				[9.2, 16, 22.8].some((tx) => inCircle(tx, 25.5, 2.6)(x, y)),
+			Px.body
+		);
+		// Carve the gaps between the tails.
+		g.fill((x, y) => y > 25 && [12.6, 19.4].some((tx) => inCircle(tx, 28.5, 2.2)(x, y)), Px.empty);
+		shadeBody(g, 1);
+		g.recolour(Px.body, inCircle(cx - 4, 9, 3), Px.light);
+		// Fading edges: a dithered glow just outside the body.
+		const snapshot = g.cells.slice();
+		g.fill((x, y) => {
+			const ix = Math.floor(x);
+			const iy = Math.floor(y);
+			if (snapshot[iy * SPRITE_SIZE + ix] !== Px.empty || (ix + iy) % 2 !== 0) return false;
+			const near = (dx: number, dy: number) =>
+				snapshot[(iy + dy) * SPRITE_SIZE + ix + dx] !== Px.empty;
+			return (
+				iy > 0 &&
+				iy < SPRITE_SIZE - 1 &&
+				ix > 0 &&
+				ix < SPRITE_SIZE - 1 &&
+				(near(1, 0) || near(-1, 0) || near(0, 1) || near(0, -1))
+			);
+		}, Px.shade);
+		outline(g);
+		// The nucleus: one proton, two neutrons.
+		// A tight triangle of three 2×2 blocks: the proton on top.
+		const block = (x: number, y: number, v: Px) => {
+			for (const [dx, dy] of [
+				[0, 0],
+				[1, 0],
+				[0, 1],
+				[1, 1]
+			] as const)
+				g.set(x + dx, y + dy, v);
+		};
+		block(cx - 1, 19, Px.accent);
+		block(cx - 2, 21, Px.accent2);
+		block(cx, 21, Px.accent2);
+		eyes(g, 12, 12, 6);
+	},
+
+	/** Rust Beetle: a round flaky shell, small head, six legs, iron showing through. */
+	beetle(g) {
+		const cx = 16;
+		// Legs and antennae first, so the shell sits over them.
+		for (const y of [15, 19, 23]) {
+			g.line(cx - 8, y, cx - 13, y + 2, Px.outline);
+			g.line(cx + 8, y, cx + 13, y + 2, Px.outline);
+		}
+		g.line(cx - 2, 6, cx - 5, 2, Px.outline);
+		g.line(cx + 2, 6, cx + 5, 2, Px.outline);
+		g.fill((x, y) => ((x - cx) / 10) ** 2 + ((y - 19) / 9) ** 2 <= 1, Px.body);
+		g.fill(inCircle(cx, 8.5, 3.8), Px.body);
+		shadeBody(g, 2);
+		// The split between the wing cases.
+		g.line(cx, 11, cx, 27, Px.shade);
+		// Flakes of rust, and specks of iron underneath.
+		for (const [x, y] of [
+			[11, 15],
+			[20, 14],
+			[12, 22],
+			[21, 21],
+			[18, 25]
+		] as const) {
+			g.set(x, y, Px.accent);
+			g.set(x + 1, y, Px.accent);
+		}
+		for (const [x, y] of [
+			[13, 18],
+			[19, 18],
+			[15, 24],
+			[22, 17]
+		] as const)
+			g.set(x, y, Px.accent2);
+		outline(g);
+		g.set(cx - 2, 8, Px.eye);
+		g.set(cx + 2, 8, Px.eye);
+	},
+
 	/** Protonpuff: a soft dithered puffball with the proton glowing at its centre. */
 	puff(g) {
 		const cx = 16;

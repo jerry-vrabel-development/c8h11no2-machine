@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import CreatureCard from '#lib/components/CreatureCard.svelte';
 	import DebugPanel from '#lib/components/DebugPanel.svelte';
+	import { CREATURES, creatureById } from '#lib/creatures/creatures.ts';
 	import {
 		initialEngineState,
 		pull as enginePull,
@@ -18,8 +20,6 @@
 		type GameDb
 	} from '#lib/store/db.ts';
 	import {
-		EDITION_LABEL,
-		FAMILY_LABEL,
 		counterAfterTick,
 		settleEndMs,
 		settleTicks,
@@ -167,7 +167,7 @@
 		if (forced) {
 			tier = tierByName(forced);
 		} else {
-			const next = enginePull(engineState, rng);
+			const next = enginePull(engineState, rng, CREATURES);
 			// Save first: the pull only counts once it's stored.
 			if (canSave && db) {
 				try {
@@ -187,6 +187,8 @@
 			result = next.result;
 			tier = tierByName(result.tier);
 		}
+		// Clear the stage: the anticipation plays over nothing, the card arrives at the reveal.
+		revealed = null;
 		lastPull = result;
 		reservoirNews = null;
 		const amount = result?.molecules ?? 0;
@@ -272,12 +274,16 @@
 			{#if revealed}
 				<span class="tier-name" style:color="var(--c-{revealed.name})">{revealed.label}</span>
 				{#if lastPull}
-					<span class="card-line">
-						{FAMILY_LABEL[lastPull.family]} · {EDITION_LABEL[lastPull.edition]}
-					</span>
 					{#if lastPull.reservoirReward}
 						<span class="card-line reward">reservoir reward</span>
 					{/if}
+					<div class="pulled-card">
+						<CreatureCard
+							creature={creatureById(lastPull.creatureId)}
+							edition={lastPull.edition}
+							size={96}
+						/>
+					</div>
 				{:else}
 					<span class="card-line">forced from the debug panel · not counted</span>
 				{/if}
@@ -314,7 +320,10 @@
 	</main>
 
 	<footer class="footer">
-		<a class="lab-link" href={resolve('/creatures')}>creature lab →</a>
+		<nav class="links" aria-label="More">
+			<a class="lab-link" href={resolve('/collection')}>collection →</a>
+			<a class="lab-link" href={resolve('/creatures')}>creature lab →</a>
+		</nav>
 		<span class="audio-status">{audioStatus}</span>
 	</footer>
 </div>
@@ -516,6 +525,24 @@
 		line-height: 1.5;
 		color: var(--text-bright);
 		text-align: center;
+	}
+	.pulled-card {
+		animation: card-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+	@keyframes card-in {
+		from {
+			opacity: 0;
+			transform: translateY(12px) scale(0.96);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	.links {
+		display: flex;
+		gap: 16px;
+		flex-wrap: wrap;
 	}
 	.card-line.reward {
 		color: var(--text-bright);

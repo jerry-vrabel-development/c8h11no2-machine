@@ -6,6 +6,16 @@ All notable changes to this project. Dates are when the change reached `main`.
 
 ### Added
 
+- **The full loop** (#19): every pull gives a creature card, shown at the reveal. The engine rolls the tier as published, then one of that tier's creatures, weighted by family atom count, and computes each creature's exact odds.
+- **Collection** page: found creatures with every edition and count; creatures not found yet as silhouettes with tier, family and honest odds. Cards are saved with each pull, in the same transaction.
+- **Three Rare creatures** in the card bible and the app: C-03 Nanotube Serpent, H-02 Tritium Ghost, O-02 Rust Beetle, with new pixel-art forms.
+- **Playwright end-to-end tests** in CI, on desktop and an Android profile: the full loop, reload, and reduced motion, with axe checks.
+- 12 more unit tests (91 in all), including 200,000 pulls landing on each creature at its computed odds.
+
+### Fixed
+
+- During a new pull's anticipation, the stage showed the previous tier; it's now cleared until the reveal.
+
 - **Saving** (#18): progress, pull history (newest 1,000, with every roll) and settings are kept in IndexedDB, so a reload or a closed tab no longer starts over. Versioned schema with a migration list.
 - Each pull is saved atomically before it's shown; a pull rolled in a stale tab is refused and that tab catches up, with a note.
 - Plain-words notes when the browser blocks storage or a saved game can't be read; an unreadable save is never overwritten.

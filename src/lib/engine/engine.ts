@@ -1,4 +1,4 @@
-// The pull engine: tier, family, edition and molecule rolls, the pity timer
+// The pull engine: tier, creature, edition and molecule rolls, the pity timer
 // and the reservoir.
 // Pure TypeScript with no DOM or framework imports (enforced by ESLint), so it
 // can be unit-tested and reused by the v1.5 card game. Rules: GDD §2–4.
@@ -25,17 +25,71 @@ export const TIER_WEIGHTS: readonly Weighted<Tier>[] = [
 ];
 
 /**
- * GDD §3: weighted by how many of each atom C₈H₁₁NO₂ has. The GDD's
- * percentages (36/50/4/9) are these counts rounded. Mythic is always the
- * Dopamine family (card bible: both Mythics are Dopamine), and Dopamine is
- * never anything but Mythic.
+ * GDD §3: how many of each atom C₈H₁₁NO₂ has (the GDD's 36/50/4/9% are these
+ * rounded). A creature's weight within its tier is its family's count, so a
+ * Hydrogen creature comes up 11 times as often as a Nitrogen one in the same
+ * tier. Dopamine creatures are only ever Mythic (card bible).
  */
-export const ATOM_FAMILY_WEIGHTS: readonly Weighted<Exclude<Family, 'dopamine'>>[] = [
-	{ name: 'carbon', weight: 8 },
-	{ name: 'hydrogen', weight: 11 },
-	{ name: 'nitrogen', weight: 1 },
-	{ name: 'oxygen', weight: 2 }
-];
+export const FAMILY_WEIGHTS: Readonly<Record<Family, number>> = {
+	carbon: 8,
+	hydrogen: 11,
+	nitrogen: 1,
+	oxygen: 2,
+	dopamine: 1
+};
+
+/** What the engine needs to know about each creature it can give. */
+export interface CatalogEntry {
+	readonly id: string;
+	readonly family: Family;
+	readonly tier: Tier;
+}
+export type Catalog = readonly CatalogEntry[];
+
+/**
+ * Throws unless the catalog can serve every pull: at least one creature in
+ * every tier, unique ids, and Dopamine exactly where Mythic is.
+ */
+export function assertCatalog(catalog: Catalog): void {
+	const ids = new Set<string>();
+	for (const c of catalog) {
+		if (ids.has(c.id)) throw new RangeError(`Duplicate creature id ${c.id}`);
+		ids.add(c.id);
+		if ((c.family === 'dopamine') !== (c.tier === 'mythic')) {
+			throw new RangeError(`${c.id}: Dopamine creatures are Mythic, and only they are`);
+		}
+	}
+	for (const { name } of TIER_WEIGHTS) {
+		if (!catalog.some((c) => c.tier === name)) {
+			throw new RangeError(`No ${name} creature: every tier needs at least one`);
+		}
+	}
+}
+
+/** The creature table for one tier: each creature weighted by its family. */
+export function creatureTable(catalog: Catalog, tier: Tier): Weighted<string>[] {
+	return catalog
+		.filter((c) => c.tier === tier)
+		.map((c) => ({ name: c.id, weight: FAMILY_WEIGHTS[c.family] }));
+}
+
+/**
+ * Each creature's chance on an ordinary pull (no pity, no reservoir reward):
+ * its tier's rate × its share of that tier's table. For transparency mode.
+ */
+export function creatureOdds(catalog: Catalog): Map<string, number> {
+	assertCatalog(catalog);
+	const odds = new Map<string, number>();
+	const tierTotal = totalWeight(TIER_WEIGHTS);
+	for (const { name: tier, weight } of TIER_WEIGHTS) {
+		const table = creatureTable(catalog, tier);
+		const total = totalWeight(table);
+		for (const entry of table) {
+			odds.set(entry.name, (weight / tierTotal) * (entry.weight / total));
+		}
+	}
+	return odds;
+}
 
 /** GDD §4, per thousand: 90% / 8% / 1.5% / 0.5%. First Edition is handled separately. */
 export const EDITION_WEIGHTS: readonly Weighted<Exclude<Edition, 'first'>>[] = [
@@ -102,11 +156,8 @@ export const initialEngineState: EngineState = {
 
 /** One roll, recorded for transparency mode: the real number and the real odds. */
 export interface RollRecord {
-	readonly what: 'tier' | 'family' | 'edition' | 'molecules';
-	/**
-	 * The integer rolled, in [0, outOf). Null when nothing was rolled (Mythic →
-	 * Dopamine, or a reservoir's guaranteed Mythic).
-	 */
+	readonly what: 'tier' | 'creature' | 'edition' | 'molecules';
+	/** The integer rolled, in [0, outOf). Null when nothing was rolled (a reservoir's guaranteed Mythic). */
 	readonly roll: number | null;
 	readonly outOf: number;
 	/** The weighted table rolled on; empty for a range roll. */
@@ -122,6 +173,9 @@ export interface PullResult {
 	/** 1-based number of this pull. */
 	readonly pullNumber: number;
 	readonly tier: Tier;
+	/** The creature this pull gave (an id from the catalog). */
+	readonly creatureId: string;
+	/** The creature's family. */
 	readonly family: Family;
 	readonly edition: Edition;
 	/** True when the pity timer guaranteed this Legendary or Mythic. */
@@ -194,9 +248,13 @@ export function assertEngineState(state: EngineState): void {
 
 /**
  * One pull. Returns the result and the next state; never mutates `state`.
- * Order (GDD §3–4): tier, then family within the tier, then edition.
+ * Order (GDD §3–4): tier, then a creature within the tier, then edition, then molecules.
  */
-export function pull(state: EngineState, rng: Rng): { result: PullResult; state: EngineState } {
+export function pull(
+	state: EngineState,
+	rng: Rng,
+	catalog: Catalog
+): { result: PullResult; state: EngineState } {
 	assertEngineState(state);
 	const pullNumber = state.pullCount + 1;
 	const rolls: RollRecord[] = [];
@@ -231,23 +289,14 @@ export function pull(state: EngineState, rng: Rng): { result: PullResult; state:
 		rolls.push(tierRoll.record);
 	}
 
-	// Family. Mythic is always Dopamine; nothing is rolled.
-	let family: Family;
-	if (tier === 'mythic') {
-		family = 'dopamine';
-		rolls.push({
-			what: 'family',
-			roll: null,
-			outOf: 1,
-			table: [{ name: 'dopamine', weight: 1 }],
-			result: 'dopamine',
-			note: 'Mythic is always the Dopamine family'
-		});
-	} else {
-		const familyRoll = rollOn(rng, 'family', ATOM_FAMILY_WEIGHTS);
-		family = familyRoll.name;
-		rolls.push(familyRoll.record);
-	}
+	// Creature: one of the tier's creatures, weighted by family atom count.
+	const table = creatureTable(catalog, tier);
+	if (table.length === 0) throw new RangeError(`No ${tier} creature in the catalog`);
+	const creatureRoll = rollOn(rng, 'creature', table);
+	const creatureId = creatureRoll.name;
+	rolls.push(creatureRoll.record);
+	// Always found: the id came from this catalog's table.
+	const family = catalog.find((c) => c.id === creatureId)!.family;
 
 	// Edition. During the first print run, Standard becomes First Edition.
 	const editionRoll = rollOn(rng, 'edition', EDITION_WEIGHTS);
@@ -292,6 +341,7 @@ export function pull(state: EngineState, rng: Rng): { result: PullResult; state:
 		result: {
 			pullNumber,
 			tier,
+			creatureId,
 			family,
 			edition,
 			pity,
