@@ -12,6 +12,9 @@ async function skipAnticipation(page: Page) {
 	await page.getByRole('button', { name: /DBG/ }).click();
 	await page.getByRole('button', { name: 'skip anticipation' }).click();
 	await page.getByRole('button', { name: 'Close debug panel' }).click();
+	// Wait for the panel to finish sliding away, or it can catch the next touch.
+	await expect(page.locator('#debug-panel')).toHaveAttribute('inert', '');
+	await page.waitForTimeout(400);
 }
 
 async function pullTimes(page: Page, n: number) {
@@ -185,4 +188,64 @@ test.describe('the pull lever', () => {
 		await ready(page);
 		await expect.poll(() => knobDrop(page)).toBe(0);
 	});
+});
+
+test.describe('the pull lever, by touch', () => {
+	test.skip(({ isMobile }) => !isMobile, 'touch only');
+
+	/** A real finger drag (touch events through the DevTools protocol). */
+	async function fingerDrag(page: Page, distance: number) {
+		// Make sure the finger lands on the lever and nothing else.
+		const knobCentre = await page.locator('.knob').evaluate((el) => {
+			const r = el.getBoundingClientRect();
+			const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+			return hit?.closest('.lever') !== null;
+		});
+		expect(knobCentre, 'the finger must land on the lever').toBe(true);
+		const cdp = await page.context().newCDPSession(page);
+		const knob = (await page.locator('.knob').boundingBox())!;
+		const x = knob.x + knob.width / 2;
+		const y = knob.y + knob.height / 2;
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+		for (let i = 1; i <= 8; i++) {
+			await cdp.send('Input.dispatchTouchEvent', {
+				type: 'touchMove',
+				touchPoints: [{ x, y: y + (distance * i) / 8 }]
+			});
+		}
+		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	}
+
+	test('pulls when a finger drags it all the way down', async ({ page }) => {
+		await page.goto('./');
+		await ready(page);
+		await skipAnticipation(page);
+		await fingerDrag(page, 120);
+		await expect(page.locator('.pulled-card article')).toBeVisible();
+	});
+
+	test('a short finger drag does not pull, and the next tap still does', async ({ page }) => {
+		await page.goto('./');
+		await ready(page);
+		await skipAnticipation(page);
+		await fingerDrag(page, 30);
+		await page.waitForTimeout(600);
+		await expect(page.locator('.pulled-card article')).toHaveCount(0);
+		await page.getByRole('button', { name: 'PULL' }).tap();
+		await expect(page.locator('.pulled-card article')).toBeVisible();
+	});
+});
+
+test('a mouse drag pulls exactly once', async ({ page }) => {
+	await page.goto('./');
+	await ready(page);
+	await skipAnticipation(page);
+	const knob = (await page.locator('.knob').boundingBox())!;
+	await page.mouse.move(knob.x + 22, knob.y + 22);
+	await page.mouse.down();
+	await page.mouse.move(knob.x + 22, knob.y + 142, { steps: 8 });
+	await page.mouse.up();
+	await ready(page);
+	await page.getByRole('button', { name: /DBG/ }).click();
+	await expect(page.locator('.stats')).toContainText(/pulls\s*1\b/);
 });
