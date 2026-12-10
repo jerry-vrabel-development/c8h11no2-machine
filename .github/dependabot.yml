@@ -9,6 +9,11 @@ updates:
       # One PR for routine updates; major versions still come one at a time.
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Node's types must match the oldest Node we support (engines: >=22.17),
+      # or code can use APIs that don't exist there. Bump by hand with engines.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /

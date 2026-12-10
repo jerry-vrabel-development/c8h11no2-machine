@@ -1,8 +1,10 @@
 # Changelog
 
-All notable changes to this project. Dates are when the change reached `dev`.
+All notable changes to this project. Dates are when the change reached `main`.
 
-## Unreleased
+## 0.2.0 — 2026-12-10
+
+The v0.1 spike rebuilt as a SvelteKit app with the game engine, released in #23.
 
 ### Added
 
