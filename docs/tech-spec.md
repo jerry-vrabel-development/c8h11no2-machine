@@ -129,11 +129,12 @@ interface UserState {
 
 ## Build & deploy
 
-- Build: `vite build` → static `dist/` (spike); `vite build` via SvelteKit → static `build/` (v0.3)
+- Build: `npm run build` (SvelteKit + `adapter-static`) → static `build/`; `BASE_PATH=/c8h11no2-machine` for GitHub Pages
 - Host: GitHub Pages, deployed by GitHub Actions on every push to `main` (live since v0.1). Revisit if a custom domain or headers are needed.
 - Domain: optional; works on any subdomain
 - Branches: `feature/*` → PR into `dev` → `dev` → `main` → deploy
-- CI: GitHub Actions on every PR: lint, format check, typecheck, tests, build (#13)
+- CI: GitHub Actions on every PR into `dev` or `main`: lint, format check, typecheck, tests, build. The deploy runs the same checks first
+- Dependabot: weekly npm and Actions updates, opened against `dev`
 - Fonts and all other assets are self-hosted; the app makes no third-party requests
 
 ## Out of scope (v1)

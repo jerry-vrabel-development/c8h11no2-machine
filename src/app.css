@@ -1,0 +1,63 @@
+/* Global tokens and base. Component styles live in each .svelte file. */
+
+/* ── Reset ── */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+/* ── Design tokens ── */
+:root {
+	--bg: #0a0a0c;
+	--surface: #111116;
+	--border: #1e1e28;
+	/* Secondary text. Was #6b6b80 (3.8:1) with labels in #3a3a4a (1.8:1) in the spike;
+	   #808095 meets WCAG AA 4.5:1 on every background used here. */
+	--text-mid: #808095;
+	--text: #c8c8d8;
+	--text-bright: #e8e8f0;
+	--focus: #e8e8f0;
+
+	/* Tier colours. Every tier is also named in text; colour is never the only signal. */
+	--c-common: #7a9ea8;
+	--c-uncommon: #6ab87a;
+	--c-rare: #5b8fd4;
+	--c-epic: #a06cd5;
+	--c-legendary: #d4a444;
+	--c-mythic: #e86060;
+
+	/* Self-hosted (see +layout.svelte): no requests to third-party font services. */
+	--font: 'IBM Plex Mono', 'Courier New', monospace;
+
+	--pull-size: clamp(120px, 18vw, 180px);
+}
+
+/* ── Base ── */
+html,
+body {
+	height: 100%;
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--font);
+	font-size: 13px;
+	letter-spacing: 0.04em;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* A visible keyboard focus ring everywhere. The spike removed it on the pull button. */
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
+}
