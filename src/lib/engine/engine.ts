@@ -165,7 +165,17 @@ function rollOn<T extends string>(
 	return { name, record };
 }
 
-function assertValidState(state: EngineState): void {
+/**
+ * Throws RangeError unless `state` is a well-formed EngineState. Used on every
+ * pull, and on anything loaded from storage before it's trusted.
+ */
+export function assertEngineState(state: EngineState): void {
+	if (typeof state !== 'object' || state === null) {
+		throw new RangeError('EngineState must be an object');
+	}
+	for (const key of Object.keys(initialEngineState) as (keyof EngineState)[]) {
+		if (!(key in state)) throw new RangeError(`EngineState.${key} is missing`);
+	}
 	if (typeof state.mythicOwed !== 'boolean') {
 		throw new RangeError(
 			`EngineState.mythicOwed must be a boolean, got ${String(state.mythicOwed)}`
@@ -177,6 +187,9 @@ function assertValidState(state: EngineState): void {
 			throw new RangeError(`EngineState.${key} must be a non-negative integer, got ${value}`);
 		}
 	}
+	if (state.reservoirLevel >= reservoirTarget(state.reservoirsFilled)) {
+		throw new RangeError('EngineState.reservoirLevel is past its reservoir target');
+	}
 }
 
 /**
@@ -184,7 +197,7 @@ function assertValidState(state: EngineState): void {
  * Order (GDD §3–4): tier, then family within the tier, then edition.
  */
 export function pull(state: EngineState, rng: Rng): { result: PullResult; state: EngineState } {
-	assertValidState(state);
+	assertEngineState(state);
 	const pullNumber = state.pullCount + 1;
 	const rolls: RollRecord[] = [];
 
