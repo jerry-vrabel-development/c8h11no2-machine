@@ -1,8 +1,25 @@
 # Changelog
 
-All notable changes to this project. Dates are when the change reached `dev`.
+All notable changes to this project. Dates are when the change reached `main`.
 
 ## Unreleased
+
+### Added
+
+- **Creature data** (#17): the 10 creatures written in the card bible, as typed data with a validation test. Words are copied from the bible, not invented.
+- **Prototype pixel art drawn in code** (`src/lib/art/sprite.ts`, art-plan Phase 0): ten forms on a 32×32 grid with lighting, outline and eyes; Shiny palettes from the bible.
+- **Creature cards** in the visual-style layout, with First Edition, Holo, Shiny and Gold finishes and idle animations (still under reduced motion).
+- **Creature lab** page (`/creatures`) showing every creature in every edition, linked from the machine.
+- A slot for hand-made art: drop a PNG in `static/art/` and name it in the creature's data (see `docs/art-plan.md`).
+- Silkscreen pixel font for card names, self-hosted.
+
+### Fixed
+
+- Under reduced motion, infinite animations no longer turn into a strobe.
+
+## 0.2.0 — 2026-12-10
+
+The v0.1 spike rebuilt as a SvelteKit app with the game engine, released in #23.
 
 ### Added
 
