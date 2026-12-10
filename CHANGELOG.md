@@ -2,6 +2,17 @@
 
 All notable changes to this project. Dates are when the change reached `main`.
 
+## Unreleased
+
+### Changed
+
+- **The PULL button is now a pull lever** (GDD: "Pull lever"): a knob in a slot that can be dragged down, or tapped, clicked, or pressed with Enter or Space. Let go of a drag early and it springs back without pulling. It stays down while a pull runs and springs up when the next one is ready. Still a real button for keyboards and screen readers ("PULL, button").
+- Four e2e tests for the lever: full drag, early release, keyboard, held while pulling.
+
+### Fixed
+
+- The PULL button no longer jumps when a pull starts or a card arrives: the reveal has a fixed space sized for the tallest card, and the stage is anchored to the top. An e2e test checks the button stays put through four pulls.
+
 ## 0.3.0 — 2026-12-10
 
 The v0.3 loop: pull → creature card → saved → collection. Every v0.3 roadmap item except the pull stockpile (#16), which waits on the pull-economy decision (#1).

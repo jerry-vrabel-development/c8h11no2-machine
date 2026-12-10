@@ -29,6 +29,16 @@
 
 > Entries before 2026-10-23 were first logged without a day; their dates are the day each entry was committed to this repo.
 
+### 2026-12-10 — The pull control is a lever, not a button
+
+**Decision:** Replace the round PULL button with a pull lever (Jerry spotted that "pull" on a button reads wrong). It can be dragged down, or tapped, clicked, or triggered with Enter/Space; underneath it stays a native `<button>` named "PULL".
+
+**Context:** The GDD's core loop and the first-run copy already say "pull a lever"; only the wireframe drew a button. "Pull" is the game's verb throughout (pulls, pity pulls, pulls a day), so renaming to "Push" would fight every other doc.
+
+**Trade-offs accepted:** The lever uses `touch-action: none`, so a page scroll can't start on the lever itself. A drag released before 70% springs back without pulling, which is deliberate: an aborted pull shouldn't count.
+
+---
+
 ### 2026-12-10 — Pulls give written creatures: tier first, then creature by family weight
 
 **Decision:** (#19, Jerry's call between "unidentified specimen" cards and "only roll what exists")
