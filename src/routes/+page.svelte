@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import CreatureCard from '#lib/components/CreatureCard.svelte';
 	import DebugPanel from '#lib/components/DebugPanel.svelte';
+	import PullLever from '#lib/components/PullLever.svelte';
 	import { CREATURES, creatureById } from '#lib/creatures/creatures.ts';
 	import {
 		initialEngineState,
@@ -292,15 +293,7 @@
 			{/if}
 		</div>
 
-		<button
-			type="button"
-			class="pull"
-			disabled={busy || loading}
-			aria-busy={loading}
-			onclick={() => void pull()}
-		>
-			PULL
-		</button>
+		<PullLever disabled={busy || loading} held={busy} onpull={() => void pull()} />
 
 		<div class="counter-wrap">
 			<span class="counter-label">molecules</span>
@@ -418,45 +411,6 @@
 		font-weight: 600;
 		letter-spacing: 0.18em;
 		text-transform: uppercase;
-	}
-
-	/* ── Pull button ── */
-	.pull {
-		width: var(--pull-size);
-		height: var(--pull-size);
-		border-radius: 50%;
-		border: 2px solid var(--border);
-		background: var(--surface);
-		color: var(--text-mid);
-		font-family: var(--font);
-		font-size: clamp(13px, 2vw, 16px);
-		font-weight: 600;
-		letter-spacing: 0.22em;
-		cursor: pointer;
-		box-shadow: inset 0 0 0 1px #ffffff08;
-		transition:
-			border-color 0.15s ease,
-			box-shadow 0.15s ease,
-			color 0.15s ease,
-			transform 0.08s ease;
-	}
-	.pull:hover:not(:disabled) {
-		border-color: #2e2e3e;
-		color: var(--text);
-		box-shadow:
-			inset 0 0 0 1px #ffffff10,
-			0 0 24px 0 #ffffff06;
-	}
-	.pull:active:not(:disabled) {
-		transform: scale(0.96);
-		border-color: #3a3a50;
-	}
-	.pull:disabled {
-		opacity: 0.4;
-		cursor: not-allowed;
-	}
-	.pull:focus-visible {
-		outline-offset: 6px;
 	}
 
 	/* ── Counter ── */
