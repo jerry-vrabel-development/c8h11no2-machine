@@ -93,6 +93,13 @@ A "complete set" = every creature × every edition. ~30 creatures × 5 editions 
 - Meter resets to 0
 - Subsequent reservoirs: each one requires 1.5× the previous (10k, 15k, 22.5k, …) — long-tail goal
 
+**As built (2026-12-10, #15):**
+- Each pull rolls its molecules uniformly within the tier's range above, with the same crypto randomness as everything else, and the roll goes in the transparency log.
+- **Measured averages:** the tables give **≈7.09 molecules a pull** (not ≈6), and the pity timer lifts that to **≈7.84**. So the first reservoir fills at about **1,280 pulls** (80% of players between ~1,200 and ~1,375), not ~1,600. At 50 pulls a day that's ~26 days. Tune if that feels too fast.
+- **Overflow carries over:** molecules past a reservoir's target start the next one, since molecules are never lost.
+- The guaranteed Mythic is the very next pull, comes before the pity timer, and resets it. If that Mythic's own molecules fill the next reservoir, another Mythic is owed.
+- Not built yet: the trophy (badges) and the first-duplicate bonus (needs the collection, #18/#19).
+
 **Molecules cannot be spent.** They are pure progress markers. (Could change post-v1 — e.g., "10 molecules for a guaranteed Uncommon+ pull.")
 
 ## 6. Pull economy

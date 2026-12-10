@@ -28,7 +28,7 @@ const rolls = (...values: number[]): Rng => {
 };
 
 /** Past the first print run, with no pity pending: plain published odds. */
-const steady: EngineState = { pullCount: 1000, pityCounter: 0 };
+const steady: EngineState = { ...initialEngineState, pullCount: 1000, pityCounter: 0 };
 
 /** Shares of each name in `table` among `results`. */
 function shares<T extends string>(table: readonly Weighted<T>[], results: readonly T[]) {
@@ -87,9 +87,9 @@ describe('pickWeighted', () => {
 });
 
 describe('pull: one roll at a time', () => {
-	it('rolls tier, then family, then edition, and records each roll', () => {
+	it('rolls tier, family, edition, then molecules, and records each roll', () => {
 		// tier 700 → uncommon; family 10 → hydrogen (8–18); edition 950 → holo (900–979)
-		const { result } = pull(steady, rolls(700, 10, 950));
+		const { result } = pull(steady, rolls(700, 10, 950, 0));
 		expect(result).toMatchObject({
 			tier: 'uncommon',
 			family: 'hydrogen',
@@ -99,12 +99,13 @@ describe('pull: one roll at a time', () => {
 		expect(result.rolls.map((r) => [r.what, r.roll, r.outOf, r.result])).toEqual([
 			['tier', 700, 1000, 'uncommon'],
 			['family', 10, 22, 'hydrogen'],
-			['edition', 950, 1000, 'holo']
+			['edition', 950, 1000, 'holo'],
+			['molecules', 0, 5, '4'] // uncommon is 4–8: five outcomes, roll 0 → 4
 		]);
 	});
 
 	it('makes every Mythic the Dopamine family, without rolling for it', () => {
-		const { result } = pull(steady, rolls(999, 0));
+		const { result } = pull(steady, rolls(999, 0, 0));
 		expect(result.tier).toBe('mythic');
 		expect(result.family).toBe('dopamine');
 		expect(result.rolls[1]).toMatchObject({ what: 'family', roll: null, result: 'dopamine' });
@@ -122,67 +123,81 @@ describe('pull: one roll at a time', () => {
 	});
 
 	it('does not change the state it was given', () => {
-		const state = { pullCount: 5, pityCounter: 5 };
-		pull(state, rolls(0, 0, 0));
-		expect(state).toEqual({ pullCount: 5, pityCounter: 5 });
+		const state = { ...initialEngineState, pullCount: 5, pityCounter: 5 };
+		pull(state, rolls(0, 0, 0, 0));
+		expect(state).toEqual({ ...initialEngineState, pullCount: 5, pityCounter: 5 });
 	});
 
 	it('refuses a corrupt state', () => {
-		expect(() => pull({ pullCount: -1, pityCounter: 0 }, rolls(0, 0, 0))).toThrow(RangeError);
-		expect(() => pull({ pullCount: 0, pityCounter: 1.5 }, rolls(0, 0, 0))).toThrow(RangeError);
+		expect(() =>
+			pull({ ...initialEngineState, pullCount: -1, pityCounter: 0 }, rolls(0, 0, 0, 0))
+		).toThrow(RangeError);
+		expect(() =>
+			pull({ ...initialEngineState, pullCount: 0, pityCounter: 1.5 }, rolls(0, 0, 0, 0))
+		).toThrow(RangeError);
 	});
 });
 
 describe('First Edition', () => {
 	it('replaces Standard in the first 100 pulls', () => {
-		const first = pull(initialEngineState, rolls(0, 0, 0));
+		const first = pull(initialEngineState, rolls(0, 0, 0, 0));
 		expect(first.result.pullNumber).toBe(1);
 		expect(first.result.edition).toBe('first');
 		expect(first.result.rolls[2]?.note).toMatch(/First Edition/);
 
-		const hundredth = pull({ pullCount: 99, pityCounter: 0 }, rolls(0, 0, 0));
+		const hundredth = pull(
+			{ ...initialEngineState, pullCount: 99, pityCounter: 0 },
+			rolls(0, 0, 0, 0)
+		);
 		expect(hundredth.result.pullNumber).toBe(FIRST_EDITION_PULLS);
 		expect(hundredth.result.edition).toBe('first');
 	});
 
 	it('stops after pull 100', () => {
-		const next = pull({ pullCount: 100, pityCounter: 0 }, rolls(0, 0, 0));
+		const next = pull({ ...initialEngineState, pullCount: 100, pityCounter: 0 }, rolls(0, 0, 0, 0));
 		expect(next.result.pullNumber).toBe(101);
 		expect(next.result.edition).toBe('standard');
 	});
 
 	it('leaves Holo, Shiny and Gold alone during the first print run', () => {
-		expect(pull(initialEngineState, rolls(0, 0, 900)).result.edition).toBe('holo');
-		expect(pull(initialEngineState, rolls(0, 0, 980)).result.edition).toBe('shiny');
-		expect(pull(initialEngineState, rolls(0, 0, 995)).result.edition).toBe('gold');
+		expect(pull(initialEngineState, rolls(0, 0, 900, 0)).result.edition).toBe('holo');
+		expect(pull(initialEngineState, rolls(0, 0, 980, 0)).result.edition).toBe('shiny');
+		expect(pull(initialEngineState, rolls(0, 0, 995, 0)).result.edition).toBe('gold');
 	});
 });
 
 describe('pity timer', () => {
 	it('counts pulls without a Legendary or Mythic, and resets on one', () => {
 		let state = initialEngineState;
-		state = pull(state, rolls(0, 0, 0)).state; // common
-		state = pull(state, rolls(960, 0, 0)).state; // epic
+		state = pull(state, rolls(0, 0, 0, 0)).state; // common
+		state = pull(state, rolls(960, 0, 0, 0)).state; // epic
 		expect(state.pityCounter).toBe(2);
-		state = pull(state, rolls(990, 0, 0)).state; // legendary
+		state = pull(state, rolls(990, 0, 0, 0)).state; // legendary
 		expect(state.pityCounter).toBe(0);
 	});
 
 	it('does not trigger at 99 pulls without one', () => {
-		const { result } = pull({ pullCount: 500, pityCounter: PITY_THRESHOLD - 1 }, rolls(0, 0, 0));
+		const { result } = pull(
+			{ ...initialEngineState, pullCount: 500, pityCounter: PITY_THRESHOLD - 1 },
+			rolls(0, 0, 0, 0)
+		);
 		expect(result.pity).toBe(false);
 		expect(result.tier).toBe('common');
 	});
 
 	it('guarantees a Legendary or Mythic after 100, at their 9:1 ratio', () => {
-		const pending: EngineState = { pullCount: 500, pityCounter: PITY_THRESHOLD };
-		const legendary = pull(pending, rolls(0, 0, 0));
+		const pending: EngineState = {
+			...initialEngineState,
+			pullCount: 500,
+			pityCounter: PITY_THRESHOLD
+		};
+		const legendary = pull(pending, rolls(0, 0, 0, 0));
 		expect(legendary.result).toMatchObject({ tier: 'legendary', pity: true });
 		expect(legendary.result.rolls[0]).toMatchObject({ outOf: 10, roll: 0 });
 		expect(legendary.result.rolls[0]?.note).toMatch(/pity/);
 		expect(legendary.state.pityCounter).toBe(0);
 
-		const mythic = pull(pending, rolls(9, 0));
+		const mythic = pull(pending, rolls(9, 0, 0));
 		expect(mythic.result).toMatchObject({ tier: 'mythic', family: 'dopamine', pity: true });
 	});
 });
