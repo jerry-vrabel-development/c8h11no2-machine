@@ -101,7 +101,9 @@ test('the PULL button stays put from click to reveal', async ({ page }) => {
 	await page.goto('./');
 	await ready(page);
 	const button = page.getByRole('button', { name: 'PULL' });
-	const top = async () => (await button.boundingBox())!.y;
+	// Position on the page, not in the window: Playwright scrolls a control into
+	// view before clicking it, and a scroll isn't the button moving.
+	const top = () => button.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
 	const home = await top();
 
 	// Real anticipation timing (not skipped), so the cleared stage is caught mid-pull.
@@ -112,8 +114,10 @@ test('the PULL button stays put from click to reveal', async ({ page }) => {
 		await expect(page.locator('.pulled-card article')).toBeVisible({ timeout: 10_000 });
 		expect(await top(), `pull ${i + 1}: at the reveal`).toBe(home);
 		// The card fits its reserved space.
-		const card = (await page.locator('.pulled-card article').boundingBox())!;
-		expect(card.y + card.height).toBeLessThanOrEqual(home);
+		const cardBottom = await page
+			.locator('.pulled-card article')
+			.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
+		expect(cardBottom).toBeLessThanOrEqual(home);
 	}
 	await ready(page);
 	expect(await top()).toBe(home);
