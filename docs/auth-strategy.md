@@ -1,7 +1,7 @@
 # Auth Strategy — The C8H11NO2 Machine
 
 > **Status:** Decision pending
-> **Owner:** _you_
+> **Owner:** Jerry Vrabel
 > **Decide by:** v0.5 (auth choice affects v0.8 architecture; v0.3 and v0.5 stay local-only regardless)
 
 ---

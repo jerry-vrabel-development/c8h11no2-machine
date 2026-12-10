@@ -1,18 +1,21 @@
 # Roadmap — The C8H11NO2 Machine
 
-> **Status:** Draft v0.1
+> **Status:** Draft v0.2 · **Last updated:** 2026-12-09
+> v0.1 is done. v0.3 is next, built in Svelte (decided 2026-12-09) and tracked in GitHub issues #13–#19.
 
 ---
 
-## v0.1 — Spike (≈1 week of evenings)
+## v0.1 — Spike ✅ done (as an audio spike)
 
 **Goal:** Prove the core loop works and feels good.
 
-- [ ] Vite + React + TS scaffold
-- [ ] Single pull button → 1 of 5 hardcoded creatures
-- [ ] Basic reveal animation
-- [ ] No persistence, no sound, no PWA
-- [ ] Plays on localhost
+**What actually shipped:** the spike went audio-first instead of visual-first (see `v0.1-audio-spike.md`). Vite + plain TypeScript + Tone.js, no framework:
+
+- [x] Single pull button → weighted roll across six tiers (no creatures yet)
+- [x] Four-act reveal (anticipation → drop → bloom → settle), fully procedural sound
+- [x] Debug panel: force a tier, skip or fix the anticipation length
+- [x] No persistence, no PWA
+- [x] Plays on localhost and on GitHub Pages
 
 **Exit criteria:** You pull, you smile, you want to pull again. If not, the concept needs rethinking before more investment.
 

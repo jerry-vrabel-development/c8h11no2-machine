@@ -1,0 +1,4 @@
+package-lock.json
+/static/
+# Design docs are hand-formatted prose; don't reflow them.
+/docs/

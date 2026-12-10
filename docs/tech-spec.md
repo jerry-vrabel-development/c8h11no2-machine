@@ -1,7 +1,8 @@
 # Technical Specification — The C8H11NO2 Machine
 
 > **Status:** Draft v0.1
-> All technology choices are starting recommendations. Decide before building.
+> **Last updated:** 2026-12-09
+> Framework decided 2026-12-09: Svelte (see decisions.md). Other choices are starting recommendations; decide each before building it.
 
 ---
 
@@ -9,22 +10,22 @@
 
 | Layer | Choice | Why |
 |---|---|---|
-| Build tool | Vite | Fast, simple, great PWA story via `vite-plugin-pwa` |
-| Framework | React (or Solid) | Component model fits the screen breakdown; either works |
-| Language | TypeScript | Strong types for cards/badges/state pays off fast here |
-| Styling | CSS modules + CSS vars | Tokens from visual-style.md map directly |
-| Animation | Framer Motion (or vanilla CSS + JS) | Card reveals deserve a real animation lib |
-| State | Zustand or React Context | Simple; no Redux needed |
+| Build tool | Vite (via SvelteKit) | Fast, simple; SvelteKit runs on top of it |
+| Framework | Svelte 5 + SvelteKit, `adapter-static` (prerendered) | Small runtime, built-in transitions, file-based routing; fully static, no server. Decided 2026-12-09 |
+| Language | TypeScript (strict, `noUncheckedIndexedAccess`) | Strong types for cards/badges/state pays off fast here |
+| Styling | Component-scoped CSS (Svelte) + CSS vars | Tokens from visual-style.md map directly |
+| Animation | Svelte transitions/motion + CSS | Built in, no extra library; honor `prefers-reduced-motion` |
+| State | Svelte runes (`$state`) in small modules | Simple; the engine itself holds no UI state |
 | Persistence | IndexedDB (via `idb` lib) | localStorage is too small for 150+ cards w/ counts |
 | Audio | Web Audio API + Tone.js for procedural sounds | See audio-design.md |
 | Pixel art | PNG sprites + CSS `image-rendering: pixelated` | Or SVG with manual pixel grids |
-| PWA | `vite-plugin-pwa` (Workbox under the hood) | Generates manifest + service worker |
+| PWA | SvelteKit service worker (`src/service-worker.ts`) or `@vite-pwa/sveltekit` | Decide at v0.8; both precache the static build |
 
 ## Architecture
 
 ```
 ┌──────────────────────────────────────────┐
-│              UI (React)                   │
+│              UI (Svelte)                  │
 │   ┌──────────┐  ┌──────────┐ ┌────────┐  │
 │   │ Machine  │  │Collection│ │ Badges │  │
 │   └──────────┘  └──────────┘ └────────┘  │
@@ -87,7 +88,7 @@ interface UserState {
 
 ## RNG
 
-- Use `crypto.getRandomValues` for fairness. Avoid `Math.random`.
+- Use `crypto.getRandomValues` for fairness. Avoid `Math.random`. (Built in `src/lib/engine/rng.ts`, with rejection sampling so integer rolls are unbiased, and a seeded generator for tests.)
 - Roll order: tier → family (constrained by tier) → creature within family/tier → edition.
 - Pity timer: increment on every non-legendary pull, force a legendary+ at threshold, reset on legendary+.
 - Transparency mode: log every roll's pre-decision values into a viewable log.
@@ -119,6 +120,7 @@ interface UserState {
 
 ## Testing
 
+- **Tooling:** Vitest for unit tests; Playwright + axe for end-to-end and accessibility once there are real screens.
 - **Unit:** RNG distributions over 100k simulated pulls — verify tier rates within tolerance.
 - **Unit:** Badge unlock conditions.
 - **Integration:** Pull → state update → render cycle.
@@ -127,10 +129,13 @@ interface UserState {
 
 ## Build & deploy
 
-- Build: `vite build` → static `dist/`
-- Host: Cloudflare Pages, Netlify, or Vercel (all free for this scale)
+- Build: `npm run build` (SvelteKit + `adapter-static`) → static `build/`; `BASE_PATH=/c8h11no2-machine` for GitHub Pages
+- Host: GitHub Pages, deployed by GitHub Actions on every push to `main` (live since v0.1). Revisit if a custom domain or headers are needed.
 - Domain: optional; works on any subdomain
-- CI: GitHub Actions running build + tests on PR
+- Branches: `feature/*` → PR into `dev` → `dev` → `main` → deploy
+- CI: GitHub Actions on every PR into `dev` or `main`: lint, format check, typecheck, tests, build. The deploy runs the same checks first
+- Dependabot: weekly npm and Actions updates, opened against `dev`
+- Fonts and all other assets are self-hosted; the app makes no third-party requests
 
 ## Out of scope (v1)
 
@@ -159,7 +164,6 @@ Carry these forward to avoid re-learning:
 
 ## Open technical questions
 
-- React vs Solid — Solid would be lighter for an animation-heavy app, but the ecosystem is smaller.
 - Sprites in PNG vs SVG — PNG simpler, SVG infinitely scalable but more work per creature.
 - Should we ship a Capacitor wrapper for native app stores? Probably no for v1.
 
@@ -169,7 +173,7 @@ Carry these forward to avoid re-learning:
 
 ```
 You are helping evaluate technical decisions for "The C8H11NO2 Machine," a PWA built
-with Vite + React + TypeScript, persisting state in IndexedDB, with no backend.
+with SvelteKit (static) + TypeScript, persisting state in IndexedDB, with no backend.
 
 Constraints:
 - Must work fully offline after first load

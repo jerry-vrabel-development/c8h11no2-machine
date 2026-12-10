@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to this project. Dates are when the change reached `dev`.
+
+## Unreleased
+
+### Added
+
+- **Game engine** (`src/lib/engine/`, #14): tier, family and edition rolls per GDD §2–4, the pity timer, and First Edition for the first 100 pulls. Pure TypeScript; ESLint blocks browser globals and UI imports there.
+- Randomness from `crypto.getRandomValues`, with unbiased integer rolls (rejection sampling). A seeded generator (SFC32) makes tests and replays exact.
+- Every pull records its raw rolls, ranges and tables, ready for transparency mode.
+- 27 engine and randomness tests, including 100,000-pull runs that match the published rates and confirm the effective Legendary+ rate with pity (≈1.57%).
+- The reveal shows the family and edition; the debug panel shows pulls and the pity counter.
+
+- SvelteKit 3 app (Svelte 5, static, prerendered) at the repo root, replacing the plain Vite spike folder (#13).
+- `npm run check`: ESLint (type-aware), Prettier, svelte-check and Vitest. 13 unit tests for the tier table, roll and pull timing.
+- CI on every pull request into `dev` or `main`; the Pages deploy runs the same checks before publishing.
+- Dependabot for npm and GitHub Actions, targeting `dev`.
+
+### Changed
+
+- Pulls use the engine instead of the spike's `Math.random` roll. Forced tiers from the debug panel skip the engine and don't count as pulls. "Reset counter" is now "reset all" and resets the engine too.
+
+- The spike's pull loop and debug panel are now Svelte components; the sound (`src/lib/audio.ts`) is unchanged apart from one fix below.
+- Tone.js loads on the first pull instead of with the page (about 61KB gzipped off the first load).
+- IBM Plex Mono is self-hosted instead of loaded from Google Fonts.
+- Secondary text colour lightened from `#6b6b80` to `#808095`, and the spike's darkest labels (`#3a3a4a`, 1.8:1) now use it, to meet WCAG AA contrast.
+
+### Fixed
+
+- Keyboard focus is visible again; the spike removed the outline from the pull button.
+- The closed debug panel's controls could still be reached with Tab and by screen readers; it is now `inert` when closed.
+- The tier reveal is announced to screen readers.
+- A bloom whose reverb failed to load left its promise pending forever; the error now reaches the caller.
+- If the sound fails to start, the pull button comes back with a message instead of staying disabled.
+- On phones the DBG button covered the end of the status line.
+
+## 0.1.0 — 2026-06-05
+
+- Audio spike: a pull button with a weighted roll across six tiers and a four-act procedural reveal in Tone.js (anticipation, drop, bloom, settle), with a debug panel. Deployed to GitHub Pages on 2026-06-07.
