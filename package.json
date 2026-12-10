@@ -1,7 +1,7 @@
 {
 	"name": "c8h11no2-machine",
 	"private": true,
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"type": "module",
 	"description": "A self-aware PWA dopamine machine, honest about being a Skinner box.",
 	"license": "MIT",
