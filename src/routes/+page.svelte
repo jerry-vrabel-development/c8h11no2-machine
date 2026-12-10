@@ -287,6 +287,8 @@
 				{:else}
 					<span class="card-line">forced from the debug panel · not counted</span>
 				{/if}
+			{:else if !busy && settled.pullCount === 0}
+				<span class="hint">pull to synthesise a creature</span>
 			{/if}
 		</div>
 
@@ -375,21 +377,35 @@
 	}
 
 	/* ── Stage ── */
+	/* Anchored to the top, not centred: anything that appears below the button
+	   (a note, the reservoir message) must not move it. */
 	.stage {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
+		justify-content: flex-start;
 		gap: 32px;
 		padding: 40px 24px;
 	}
+	/* A fixed space for the reveal, so the PULL button never moves when the stage
+	   clears or a card arrives. Sized for the tallest card (317.5px at size 96,
+	   measured 2026-12-10) plus the tier name and the reward line. min-height,
+	   so a taller future card grows the space instead of overlapping the button;
+	   the e2e test then flags the moving button. */
 	.reveal {
-		min-height: 60px;
+		min-height: 380px;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
+		justify-content: flex-start;
 		gap: 8px;
+	}
+	.hint {
+		margin-top: 150px;
+		font-size: 11px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--text-mid);
 	}
 	.card-line {
 		font-size: 11px;
