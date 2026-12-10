@@ -116,6 +116,14 @@ interface UserState {
 - **IndexedDB** via `idb` wrapper.
 - Single database, separate object stores: `user`, `cards`, `history`, `badges`.
 - **Migration discipline:** version every schema change.
+
+**As built (2026-12-10, #18)**, in `src/lib/store/db.ts`:
+- Database `c8h11no2-machine`, stores `profile` (the engine state), `history` (each pull with its rolls, newest 1,000 kept), `cards`, `badges` (both filled in later) and `settings`.
+- Versions come from a `MIGRATIONS` list: step *n* takes version *n* to *n + 1*. Shipped steps are never edited.
+- A pull is saved with its new state in **one transaction**, before it's shown. A save only goes through if it builds on the latest saved pull; otherwise (another tab pulled first) nothing is written and the page reloads the saved game and says so.
+- A saved game that fails the engine's checks is **never overwritten**: the session plays unsaved and says why, until the player chooses Reset.
+- If the browser blocks storage, the game still plays and says progress won't be kept.
+- Reset (two clicks) wipes the game and keeps settings.
 - **Backup/export:** settings option to dump state as JSON. Pairs with the "reset" option in ethics.md.
 
 ## Testing

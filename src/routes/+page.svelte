@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import DebugPanel from '#lib/components/DebugPanel.svelte';
 	import {
@@ -9,6 +9,14 @@
 		type PullResult
 	} from '#lib/engine/engine.ts';
 	import { cryptoRng } from '#lib/engine/rng.ts';
+	import {
+		loadGame,
+		openGameDb,
+		resetGame,
+		savePull,
+		saveSettings,
+		type GameDb
+	} from '#lib/store/db.ts';
 	import {
 		EDITION_LABEL,
 		FAMILY_LABEL,
@@ -27,8 +35,7 @@
 	let revealed = $state<TierDef | null>(null);
 	/** The engine's result for the last real pull; null after a forced (debug) pull. */
 	let lastPull = $state<PullResult | null>(null);
-	// In memory for now; saved to IndexedDB with the rest of the game state in #18.
-	/** The truth, updated the moment PULL is pressed. */
+	/** The truth: updated the moment a pull is rolled and saved. */
 	let engineState = $state(initialEngineState);
 	/** What the screen shows; catches up when a pull settles, so nothing is spoiled early. */
 	let settled = $state(initialEngineState);
@@ -38,6 +45,14 @@
 	const fmt = (n: number) => n.toLocaleString('en-US');
 	const rng = cryptoRng();
 	let busy = $state(false);
+
+	// Saving (IndexedDB). Until the save is read, PULL waits.
+	let db: GameDb | null = null;
+	let loading = $state(true);
+	/** False when the saved game can't be trusted or storage is blocked: play on, save nothing. */
+	let canSave = $state(false);
+	/** A plain-words note about saving, when something isn't normal. */
+	let storageNote = $state<string | null>(null);
 	let audioStatus = $state('press PULL to start the sound');
 
 	let skipAnticipation = $state(false);
@@ -84,8 +99,56 @@
 		}
 	}
 
+	async function start(): Promise<void> {
+		try {
+			db = await openGameDb();
+			const loaded = await loadGame(db);
+			skipAnticipation = loaded.settings.skipAnticipation;
+			anticipationSeconds = loaded.settings.anticipationSeconds;
+			if (loaded.status === 'corrupt') {
+				console.error('Saved game rejected:', loaded.reason);
+				storageNote =
+					"Your saved game couldn't be read, so this session won't be saved. Nothing was deleted. Reset all (in DBG) starts a new saved game.";
+			} else {
+				engineState = loaded.engine;
+				settled = loaded.engine;
+				shown = settled.molecules;
+				canSave = true;
+			}
+		} catch (error) {
+			console.error(error);
+			db = null;
+			storageNote =
+				"This browser isn't letting the game save, so progress will be lost when you close the tab.";
+		}
+		loading = false;
+	}
+
+	onMount(() => {
+		void start();
+	});
+
+	// Remember the debug settings once the saved ones have been read.
+	$effect(() => {
+		const settings = { skipAnticipation, anticipationSeconds };
+		if (db && !loading) saveSettings(db, settings).catch((e: unknown) => console.error(e));
+	});
+
+	/** The saved game moved on in another tab: show it instead of our stale copy. */
+	async function reloadFromStorage(): Promise<void> {
+		if (!db) return;
+		const loaded = await loadGame(db);
+		if (loaded.status === 'corrupt') return;
+		engineState = loaded.engine;
+		settled = loaded.engine;
+		shown = settled.molecules;
+		revealed = null;
+		lastPull = null;
+		storageNote = 'Your game was updated in another tab, so this one has caught up. Pull again.';
+	}
+
 	async function pull(forced?: Tier): Promise<void> {
-		if (busy) return;
+		if (busy || loading) return;
 		busy = true;
 
 		let a: Audio;
@@ -105,6 +168,21 @@
 			tier = tierByName(forced);
 		} else {
 			const next = enginePull(engineState, rng);
+			// Save first: the pull only counts once it's stored.
+			if (canSave && db) {
+				try {
+					if ((await savePull(db, next.result, next.state)) === 'conflict') {
+						await reloadFromStorage();
+						busy = false;
+						return;
+					}
+				} catch (error) {
+					console.error(error);
+					canSave = false;
+					storageNote =
+						"Saving stopped working, so progress from here won't be kept after you close the tab.";
+				}
+			}
 			engineState = next.state;
 			result = next.result;
 			tier = tierByName(result.tier);
@@ -140,7 +218,16 @@
 		});
 	}
 
-	function reset(): void {
+	async function reset(): Promise<void> {
+		if (db) {
+			try {
+				await resetGame(db);
+				canSave = true;
+				storageNote = null;
+			} catch (error) {
+				console.error(error);
+			}
+		}
 		settled = initialEngineState;
 		reservoirNews = null;
 		shown = 0;
@@ -197,7 +284,15 @@
 			{/if}
 		</div>
 
-		<button type="button" class="pull" disabled={busy} onclick={() => void pull()}>PULL</button>
+		<button
+			type="button"
+			class="pull"
+			disabled={busy || loading}
+			aria-busy={loading}
+			onclick={() => void pull()}
+		>
+			PULL
+		</button>
 
 		<div class="counter-wrap">
 			<span class="counter-label">molecules</span>
@@ -212,6 +307,10 @@
 			<span class="reservoir-count">{fmt(settled.reservoirLevel)} / {fmt(target)}</span>
 			<p class="reservoir-news" aria-live="polite">{reservoirNews ?? ''}</p>
 		</div>
+
+		{#if storageNote}
+			<p class="storage-note" role="status">{storageNote}</p>
+		{/if}
 	</main>
 
 	<footer class="footer">
@@ -227,7 +326,7 @@
 	bind:skipAnticipation
 	bind:anticipationSeconds
 	onforce={(tier: Tier) => void pull(tier)}
-	onreset={reset}
+	onreset={() => void reset()}
 />
 
 <style>
@@ -405,6 +504,16 @@
 		min-height: 1.5em;
 		font-size: 11px;
 		letter-spacing: 0.06em;
+		color: var(--text-bright);
+		text-align: center;
+	}
+	.storage-note {
+		max-width: 40ch;
+		padding: 10px 14px;
+		border: 1px solid var(--border);
+		border-radius: 4px;
+		font-size: 11px;
+		line-height: 1.5;
 		color: var(--text-bright);
 		text-align: center;
 	}
