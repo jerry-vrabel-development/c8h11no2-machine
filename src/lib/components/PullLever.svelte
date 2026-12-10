@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The pull lever (GDD core loop: "Pull lever"). Underneath it's a real
-	// <button>: Enter, Space, a tap or a click all pull. With a mouse or a
-	// finger it can also be dragged down like a slot-machine lever; let go
-	// before ~70% and it springs back without pulling.
+	// <button>: Enter, Space, a tap or a click all pull (through `click`). With a
+	// mouse or a finger it can also be dragged down like a slot-machine lever:
+	// let go past ~70% and it pulls (on pointer-up: a finger drag never produces
+	// a click), let go earlier and it springs back without pulling.
 
 	interface Props {
 		/** True while the save loads or a pull runs: the lever can't be pulled. */
@@ -24,8 +25,13 @@
 	let dragging = $state(false);
 	let offset = $state(0);
 	let startY = 0;
-	/** A drag let go too early: swallow the click that follows the pointer-up. */
-	let cancelClick = false;
+	/**
+	 * After a drag, ignore pointer clicks until this time: a mouse sends a click
+	 * after a drag (a finger doesn't), and the drag has already been handled.
+	 * It expires, so it can never swallow a later tap.
+	 */
+	let ignoreClicksUntil = 0;
+	const CLICK_AFTER_DRAG_MS = 500;
 
 	let knobY = $derived(dragging ? offset : held ? TRAVEL : 0);
 
@@ -44,11 +50,14 @@
 
 	function onpointerup(event: PointerEvent): void {
 		if (!dragging) return;
-		const moved = event.clientY - startY;
+		const wasDrag = event.clientY - startY > TAP_SLOP;
+		const farEnough = offset >= TRAVEL * THRESHOLD;
 		dragging = false;
-		// A real drag that stopped short springs back; taps and full drags go on to the click.
-		cancelClick = moved > TAP_SLOP && offset < TRAVEL * THRESHOLD;
 		offset = 0;
+		// A tap is left to the click that follows it.
+		if (!wasDrag) return;
+		ignoreClicksUntil = event.timeStamp + CLICK_AFTER_DRAG_MS;
+		if (farEnough && !disabled) onpull();
 	}
 
 	function onpointercancel(): void {
@@ -56,11 +65,9 @@
 		offset = 0;
 	}
 
-	function onclick(): void {
-		if (cancelClick) {
-			cancelClick = false;
-			return;
-		}
+	function onclick(event: MouseEvent): void {
+		// detail is 0 for keyboard (Enter, Space) and assistive tech: never ignored.
+		if (event.detail > 0 && event.timeStamp < ignoreClicksUntil) return;
 		if (!disabled) onpull();
 	}
 </script>

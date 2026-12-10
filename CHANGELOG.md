@@ -11,6 +11,7 @@ All notable changes to this project. Dates are when the change reached `main`.
 
 ### Fixed
 
+- Dragging the lever with a finger now pulls. A touchscreen sends no click after a drag, and the lever only pulled on a click, so finger drags did nothing (mouse drags and taps worked). A drag past ~70% now pulls when it's let go; the click a mouse sends afterwards is ignored for half a second, and keyboard presses never are. New touch e2e tests on the Android profile.
 - The PULL button no longer jumps when a pull starts or a card arrives: the reveal has a fixed space sized for the tallest card, and the stage is anchored to the top. An e2e test checks the button stays put through four pulls.
 
 ## 0.3.0 — 2026-12-10
