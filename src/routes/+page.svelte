@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import DebugPanel from '#lib/components/DebugPanel.svelte';
+	import { initialEngineState, pull as enginePull, type PullResult } from '#lib/engine/engine.ts';
+	import { cryptoRng } from '#lib/engine/rng.ts';
 	import {
+		EDITION_LABEL,
+		FAMILY_LABEL,
 		counterAfterTick,
-		rollTier,
 		settleEndMs,
 		tierByName,
 		type Tier,
@@ -15,6 +18,11 @@
 	let molecules = $state(0);
 	let shown = $state(0);
 	let revealed = $state<TierDef | null>(null);
+	/** The engine's result for the last real pull; null after a forced (debug) pull. */
+	let lastPull = $state<PullResult | null>(null);
+	// In memory for now; saved to IndexedDB with the rest of the game state in #18.
+	let engineState = $state(initialEngineState);
+	const rng = cryptoRng();
 	let busy = $state(false);
 	let audioStatus = $state('press PULL to start the sound');
 
@@ -75,7 +83,17 @@
 			busy = false;
 			return;
 		}
-		const tier = forced ? tierByName(forced) : rollTier();
+		// A forced tier (debug panel) skips the engine and doesn't count as a pull.
+		let tier: TierDef;
+		if (forced) {
+			tier = tierByName(forced);
+			lastPull = null;
+		} else {
+			const next = enginePull(engineState, rng);
+			engineState = next.state;
+			lastPull = next.result;
+			tier = tierByName(next.result.tier);
+		}
 
 		// Acts 1 + 2: anticipation and drop
 		if (!skipAnticipation) await a.playAnticipationAndDrop(anticipationSeconds ?? undefined);
@@ -104,6 +122,8 @@
 		molecules = 0;
 		shown = 0;
 		revealed = null;
+		lastPull = null;
+		engineState = initialEngineState;
 	}
 
 	function onVisibilityChange(): void {
@@ -141,6 +161,13 @@
 		<div class="reveal" aria-live="polite">
 			{#if revealed}
 				<span class="tier-name" style:color="var(--c-{revealed.name})">{revealed.label}</span>
+				{#if lastPull}
+					<span class="card-line">
+						{FAMILY_LABEL[lastPull.family]} · {EDITION_LABEL[lastPull.edition]}
+					</span>
+				{:else}
+					<span class="card-line">forced from the debug panel</span>
+				{/if}
 			{/if}
 		</div>
 
@@ -159,6 +186,8 @@
 
 <DebugPanel
 	{busy}
+	pullCount={engineState.pullCount}
+	pityCounter={engineState.pityCounter}
 	bind:skipAnticipation
 	bind:anticipationSeconds
 	onforce={(tier: Tier) => void pull(tier)}
@@ -211,10 +240,18 @@
 		padding: 48px 24px;
 	}
 	.reveal {
-		height: 36px;
+		min-height: 60px;
 		display: flex;
+		flex-direction: column;
 		align-items: center;
 		justify-content: center;
+		gap: 8px;
+	}
+	.card-line {
+		font-size: 11px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--text-mid);
 	}
 	.tier-name {
 		font-size: 22px;

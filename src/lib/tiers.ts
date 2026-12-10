@@ -1,15 +1,15 @@
-// Tier table and pull timing, carried over unchanged from the v0.1 spike.
-// Pure: no DOM, no audio. The real engine (crypto RNG, families, editions,
-// pity timer) replaces `rollTier` in #14.
+// How each tier looks and sounds, and pull timing, from the v0.1 spike.
+// Pure: no DOM, no audio. Which tier you get is the engine's job
+// (src/lib/engine); drop rates live there, not here.
 
-export type Tier = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic';
+import type { Edition, Family, Tier } from './engine/engine.ts';
+
+export type { Tier };
 
 export interface TierDef {
 	readonly name: Tier;
 	readonly label: string;
-	/** Relative weight out of the table total (1000). */
-	readonly weight: number;
-	/** Molecules awarded. */
+	/** Molecules awarded. Ranges per GDD §5 come with the economy (#15). */
 	readonly molecules: number;
 	/** Settle ticks played; capped at 2–30 regardless of molecules. */
 	readonly ticks: number;
@@ -23,7 +23,6 @@ export const TIERS: readonly TierDef[] = [
 	{
 		name: 'common',
 		label: 'COMMON',
-		weight: 600,
 		molecules: 2,
 		ticks: 2,
 		bloomDurationMs: 420,
@@ -32,7 +31,6 @@ export const TIERS: readonly TierDef[] = [
 	{
 		name: 'uncommon',
 		label: 'UNCOMMON',
-		weight: 250,
 		molecules: 6,
 		ticks: 6,
 		bloomDurationMs: 650,
@@ -41,7 +39,6 @@ export const TIERS: readonly TierDef[] = [
 	{
 		name: 'rare',
 		label: 'RARE',
-		weight: 100,
 		molecules: 15,
 		ticks: 15,
 		bloomDurationMs: 1050,
@@ -50,7 +47,6 @@ export const TIERS: readonly TierDef[] = [
 	{
 		name: 'epic',
 		label: 'EPIC',
-		weight: 40,
 		molecules: 35,
 		ticks: 20,
 		bloomDurationMs: 1550,
@@ -59,7 +55,6 @@ export const TIERS: readonly TierDef[] = [
 	{
 		name: 'legendary',
 		label: 'LEGENDARY',
-		weight: 9,
 		molecules: 100,
 		ticks: 25,
 		bloomDurationMs: 3550,
@@ -68,7 +63,6 @@ export const TIERS: readonly TierDef[] = [
 	{
 		name: 'mythic',
 		label: 'MYTHIC',
-		weight: 1,
 		molecules: 350,
 		ticks: 30,
 		bloomDurationMs: 6100,
@@ -76,26 +70,10 @@ export const TIERS: readonly TierDef[] = [
 	}
 ];
 
-export const TOTAL_WEIGHT = TIERS.reduce((sum, t) => sum + t.weight, 0);
-
 /** Spacing between settle ticks; must match TICK_SPACING in audio.ts. */
 export const TICK_SPACING_MS = 55;
 /** Time the last tick's thump needs to finish. */
 export const SETTLE_TAIL_MS = 350;
-
-/**
- * Weighted pick from TIERS. `random` returns a number in [0, 1), like
- * Math.random; it's a parameter so tests can control it.
- */
-export function rollTier(random: () => number = Math.random): TierDef {
-	let roll = Math.floor(random() * TOTAL_WEIGHT);
-	for (const tier of TIERS) {
-		if (roll < tier.weight) return tier;
-		roll -= tier.weight;
-	}
-	// Only reachable if random() breaks its [0, 1) contract.
-	throw new RangeError('random() must return a number in [0, 1)');
-}
 
 export function tierByName(name: Tier): TierDef {
 	const tier = TIERS.find((t) => t.name === name);
@@ -122,3 +100,19 @@ export function anticipationFromSlider(value: number): number | null {
 	if (value <= 0) return null;
 	return 0.3 + ((value - 1) / (ANTICIPATION_SLIDER_MAX - 1)) * 1.2;
 }
+
+export const FAMILY_LABEL: Readonly<Record<Family, string>> = {
+	carbon: 'Carbon',
+	hydrogen: 'Hydrogen',
+	nitrogen: 'Nitrogen',
+	oxygen: 'Oxygen',
+	dopamine: 'Dopamine'
+};
+
+export const EDITION_LABEL: Readonly<Record<Edition, string>> = {
+	standard: 'Standard',
+	first: 'First Edition',
+	holo: 'Holo',
+	shiny: 'Shiny',
+	gold: 'Gold'
+};

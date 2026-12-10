@@ -88,7 +88,7 @@ interface UserState {
 
 ## RNG
 
-- Use `crypto.getRandomValues` for fairness. Avoid `Math.random`.
+- Use `crypto.getRandomValues` for fairness. Avoid `Math.random`. (Built in `src/lib/engine/rng.ts`, with rejection sampling so integer rolls are unbiased, and a seeded generator for tests.)
 - Roll order: tier → family (constrained by tier) → creature within family/tier → edition.
 - Pity timer: increment on every non-legendary pull, force a legendary+ at threshold, reset on legendary+.
 - Transparency mode: log every roll's pre-decision values into a viewable log.

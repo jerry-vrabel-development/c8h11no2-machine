@@ -29,6 +29,23 @@
 
 > Entries before 2026-10-23 were first logged without a day; their dates are the day each entry was committed to this repo.
 
+### 2026-12-10 — Engine rules: First Edition, Mythic family, pity
+
+**Decision:** Three rules the GDD left open, settled while building the engine (#14):
+1. **First Edition replaces Standard** in a player's first 100 pulls (Jerry's call). Holo, Shiny and Gold still roll on top. Like a real first print run: early cards carry the stamp.
+2. **Every Mythic is Dopamine family**, and Dopamine is never below Mythic (card bible: both Mythics are Dopamine). Other tiers roll C/H/N/O by exact atom counts, 8 : 11 : 1 : 2.
+3. **The pity pull** (after 100 pulls without Legendary+) is Legendary or Mythic at their usual 9:1 ratio, and the counter resets on any Legendary+.
+
+**Finding:** with pity at 100, the *effective* Legendary+ rate is **≈1.57%**, not the 1.0% in the tier table, and ≈37% of Legendary+ pulls are pity pulls (exact expectation, confirmed by a seeded 100,000-pull test). This is the honest number, so transparency mode has to show it next to the base rates, or the published odds are misleading by our own ethics rules.
+
+**Alternatives considered:**
+- First Edition at its own small rate, or only on Holo/Shiny/Gold — scarcer, but no rule in the GDD supports either, and both make early pulls feel less special
+- Pity guaranteeing Legendary only (never Mythic) — simpler, but gives pity pulls different odds from the rest of the table
+
+**Revisit when:** GDD §10's open question "pity timer at 100 — too generous?" is answered by playtesting. Raising the threshold to 200 would bring the effective rate down to about 1.15%.
+
+---
+
 ### 2026-12-09 — Svelte (SvelteKit, static) for the v0.3 app
 
 **Decision:** Build v0.3 onward in Svelte 5 with SvelteKit and `adapter-static`, prerendered, as a fully static PWA with no server. The game engine stays plain TypeScript with no Svelte imports, so it can be tested on its own and reused by the v1.5 game layer. Closes the React vs Solid question (#5, #11).
