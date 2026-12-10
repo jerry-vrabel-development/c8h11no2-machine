@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { TIER_WEIGHTS } from './engine/engine.ts';
+import { MOLECULE_RANGES, TIER_WEIGHTS } from './engine/engine.ts';
 import {
 	ANTICIPATION_SLIDER_MAX,
 	TIERS,
 	anticipationFromSlider,
 	counterAfterTick,
 	settleEndMs,
+	settleTicks,
 	tierByName
 } from './tiers';
 
@@ -14,17 +15,25 @@ describe('tier presentation table', () => {
 		expect(TIERS.map((t) => t.name)).toEqual(TIER_WEIGHTS.map((t) => t.name));
 	});
 
-	it('gives more molecules as tiers get rarer', () => {
-		for (let i = 1; i < TIERS.length; i++) {
-			expect(TIERS[i]!.molecules).toBeGreaterThan(TIERS[i - 1]!.molecules);
+	it('caps settle ticks at 2–30', () => {
+		for (const tier of TIERS) {
+			expect(tier.maxTicks).toBeGreaterThanOrEqual(2);
+			expect(tier.maxTicks).toBeLessThanOrEqual(30);
 		}
 	});
+});
 
-	it('caps settle ticks at 2–30 and never ticks more than molecules awarded', () => {
+describe('settleTicks', () => {
+	it('plays one tick per molecule, up to the tier cap', () => {
+		expect(settleTicks(tierByName('common'), 1)).toBe(1);
+		expect(settleTicks(tierByName('common'), 3)).toBe(2);
+		expect(settleTicks(tierByName('mythic'), 480)).toBe(30);
+	});
+
+	it('never plays more ticks than molecules awarded, for every possible amount', () => {
 		for (const tier of TIERS) {
-			expect(tier.ticks).toBeGreaterThanOrEqual(2);
-			expect(tier.ticks).toBeLessThanOrEqual(30);
-			expect(tier.ticks).toBeLessThanOrEqual(tier.molecules);
+			const { min, max } = MOLECULE_RANGES[tier.name];
+			for (let m = min; m <= max; m++) expect(settleTicks(tier, m)).toBeLessThanOrEqual(m);
 		}
 	});
 });
@@ -38,27 +47,30 @@ describe('tierByName', () => {
 describe('settleEndMs', () => {
 	it('waits for the ticks when they outlast the bloom (common)', () => {
 		// 420 delay + 2 ticks × 55 + 350 tail = 880, longer than the 420 bloom
-		expect(settleEndMs(tierByName('common'))).toBe(880);
+		expect(settleEndMs(tierByName('common'), 2)).toBe(880);
 	});
 
 	it('waits for the bloom when it outlasts the ticks (mythic)', () => {
 		// ticks end at 3500 + 30 × 55 + 350 = 5500; bloom runs 6100
-		expect(settleEndMs(tierByName('mythic'))).toBe(6100);
+		expect(settleEndMs(tierByName('mythic'), 30)).toBe(6100);
 	});
 });
 
 describe('counterAfterTick', () => {
-	it('lands exactly on the award after the last tick', () => {
+	it('lands exactly on the award after the last tick, for every amount', () => {
 		for (const tier of TIERS) {
-			expect(counterAfterTick(40, tier, tier.ticks - 1)).toBe(40 + tier.molecules);
+			const { min, max } = MOLECULE_RANGES[tier.name];
+			for (let m = min; m <= max; m++) {
+				const ticks = settleTicks(tier, m);
+				expect(counterAfterTick(40, m, ticks, ticks - 1)).toBe(40 + m);
+			}
 		}
 	});
 
 	it('never goes backwards between ticks', () => {
-		const tier = tierByName('legendary');
 		let last = 0;
-		for (let i = 0; i < tier.ticks; i++) {
-			const value = counterAfterTick(0, tier, i);
+		for (let i = 0; i < 25; i++) {
+			const value = counterAfterTick(0, 137, 25, i);
 			expect(value).toBeGreaterThanOrEqual(last);
 			last = value;
 		}

@@ -6,6 +6,10 @@ All notable changes to this project. Dates are when the change reached `main`.
 
 ### Added
 
+- **Molecule economy** (#15): each pull rolls its molecules within the tier's GDD range, recorded for transparency mode. Settle ticks follow the amount (one per molecule, up to the tier's cap).
+- **The reservoir**: 10,000 molecules, then 1.5× the last each time; overflow carries over; filling one makes the next pull a guaranteed Mythic. A meter on the machine shows the level as numbers and a bar, and announces a fill.
+- 15 more tests (67 in all), including 100,000-pull averages (≈7.09 a pull, ≈7.84 with pity) and a books-balance check over a simulated player.
+
 - **Creature data** (#17): the 10 creatures written in the card bible, as typed data with a validation test. Words are copied from the bible, not invented.
 - **Prototype pixel art drawn in code** (`src/lib/art/sprite.ts`, art-plan Phase 0): ten forms on a 32×32 grid with lighting, outline and eyes; Shiny palettes from the bible.
 - **Creature cards** in the visual-style layout, with First Edition, Holo, Shiny and Gold finishes and idle animations (still under reduced motion).

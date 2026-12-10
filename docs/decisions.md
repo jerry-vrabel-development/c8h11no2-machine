@@ -29,6 +29,23 @@
 
 > Entries before 2026-10-23 were first logged without a day; their dates are the day each entry was committed to this repo.
 
+### 2026-12-10 — Molecules: ranges, overflow, the reservoir Mythic
+
+**Decision:** (#15)
+1. **Molecules roll within the GDD's ranges** (Common 1–3 … Mythic 250–500), uniformly, rather than fixed amounts (Jerry's call). A slightly different reward every pull is the variable-ratio mechanic the project satirises, and the roll is shown in transparency mode.
+2. **Overflow carries into the next reservoir.** Molecules are "pure progress markers"; discarding the extra would be a quiet penalty.
+3. **The reservoir's guaranteed Mythic is the next pull**, takes precedence over the pity timer, and resets pity like any Mythic.
+
+**Finding:** the GDD's "average pull ≈ 6 molecules" and "~1,600 pulls to fill" don't match its own tables. The tables give ≈7.09 a pull; with pity, ≈7.84, so the first fill takes ≈1,280 pulls (a 200-player simulation: mean 1,281, 80% between 1,199 and 1,374). Pinned in tests.
+
+**Alternatives considered:**
+- Fixed amounts per tier (the spike's 2/6/15/35/100/350) — simpler, but drops the variability the GDD specified
+- Discard overflow / reset the meter to 0 as the GDD says literally — loses molecules for no design reason
+
+**Revisit when:** playtesting says the first reservoir comes too fast or too slow; the lever is `FIRST_RESERVOIR` (10,000).
+
+---
+
 ### 2026-12-10 — Engine rules: First Edition, Mythic family, pity
 
 **Decision:** Three rules the GDD left open, settled while building the engine (#14):

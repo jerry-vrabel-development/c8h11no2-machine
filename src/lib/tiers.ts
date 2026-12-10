@@ -9,10 +9,12 @@ export type { Tier };
 export interface TierDef {
 	readonly name: Tier;
 	readonly label: string;
-	/** Molecules awarded. Ranges per GDD §5 come with the economy (#15). */
-	readonly molecules: number;
-	/** Settle ticks played; capped at 2–30 regardless of molecules. */
-	readonly ticks: number;
+	/**
+	 * Most settle ticks this tier plays (2–30, to avoid listening fatigue). A
+	 * pull plays one tick per molecule up to this cap; amounts come from the
+	 * engine (MOLECULE_RANGES).
+	 */
+	readonly maxTicks: number;
 	/** How long the bloom sound runs. */
 	readonly bloomDurationMs: number;
 	/** When the settle ticks start, measured from the reveal. */
@@ -23,48 +25,42 @@ export const TIERS: readonly TierDef[] = [
 	{
 		name: 'common',
 		label: 'COMMON',
-		molecules: 2,
-		ticks: 2,
+		maxTicks: 2,
 		bloomDurationMs: 420,
 		tickDelayMs: 420
 	},
 	{
 		name: 'uncommon',
 		label: 'UNCOMMON',
-		molecules: 6,
-		ticks: 6,
+		maxTicks: 6,
 		bloomDurationMs: 650,
 		tickDelayMs: 650
 	},
 	{
 		name: 'rare',
 		label: 'RARE',
-		molecules: 15,
-		ticks: 15,
+		maxTicks: 15,
 		bloomDurationMs: 1050,
 		tickDelayMs: 1050
 	},
 	{
 		name: 'epic',
 		label: 'EPIC',
-		molecules: 35,
-		ticks: 20,
+		maxTicks: 20,
 		bloomDurationMs: 1550,
 		tickDelayMs: 1550
 	},
 	{
 		name: 'legendary',
 		label: 'LEGENDARY',
-		molecules: 100,
-		ticks: 25,
+		maxTicks: 25,
 		bloomDurationMs: 3550,
 		tickDelayMs: 2000
 	},
 	{
 		name: 'mythic',
 		label: 'MYTHIC',
-		molecules: 350,
-		ticks: 30,
+		maxTicks: 30,
 		bloomDurationMs: 6100,
 		tickDelayMs: 3500
 	}
@@ -81,16 +77,25 @@ export function tierByName(name: Tier): TierDef {
 	return tier;
 }
 
+/** Settle ticks for a pull: one per molecule, capped by the tier. */
+export function settleTicks(tier: TierDef, molecules: number): number {
+	return Math.max(1, Math.min(tier.maxTicks, molecules));
+}
+
 /** How long a pull takes from the reveal until the button comes back. */
-export function settleEndMs(tier: TierDef): number {
-	const ticksDuration = tier.ticks * TICK_SPACING_MS + SETTLE_TAIL_MS;
+export function settleEndMs(tier: TierDef, ticks: number): number {
+	const ticksDuration = ticks * TICK_SPACING_MS + SETTLE_TAIL_MS;
 	return Math.max(tier.bloomDurationMs, tier.tickDelayMs + ticksDuration);
 }
 
-/** Counter value shown after tick `tickIndex` (0-based) of a pull. */
-export function counterAfterTick(start: number, tier: TierDef, tickIndex: number): number {
-	const progress = (tickIndex + 1) / tier.ticks;
-	return start + Math.round(tier.molecules * progress);
+/** Counter value shown after tick `tickIndex` (0-based) of `ticks`, counting up `molecules`. */
+export function counterAfterTick(
+	start: number,
+	molecules: number,
+	ticks: number,
+	tickIndex: number
+): number {
+	return start + Math.round((molecules * (tickIndex + 1)) / ticks);
 }
 
 /** Debug slider: 0 means random; 1–150 maps linearly to 0.3–1.5 seconds. */

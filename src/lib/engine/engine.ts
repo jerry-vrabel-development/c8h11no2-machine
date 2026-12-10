@@ -1,4 +1,5 @@
-// The pull engine: tier, family and edition rolls plus the pity timer.
+// The pull engine: tier, family, edition and molecule rolls, the pity timer
+// and the reservoir.
 // Pure TypeScript with no DOM or framework imports (enforced by ESLint), so it
 // can be unit-tested and reused by the v1.5 card game. Rules: GDD §2–4.
 
@@ -44,6 +45,28 @@ export const EDITION_WEIGHTS: readonly Weighted<Exclude<Edition, 'first'>>[] = [
 	{ name: 'gold', weight: 5 }
 ];
 
+/** GDD §5: molecules awarded per tier, inclusive ranges rolled uniformly. */
+export const MOLECULE_RANGES: Readonly<
+	Record<Tier, { readonly min: number; readonly max: number }>
+> = {
+	common: { min: 1, max: 3 },
+	uncommon: { min: 4, max: 8 },
+	rare: { min: 10, max: 20 },
+	epic: { min: 25, max: 50 },
+	legendary: { min: 75, max: 150 },
+	mythic: { min: 250, max: 500 }
+};
+
+/** GDD §5: the first reservoir holds this many molecules. */
+export const FIRST_RESERVOIR = 10_000;
+/** Each reservoir after the first needs this many times the one before. */
+export const RESERVOIR_GROWTH = 1.5;
+
+/** Molecules needed to fill reservoir number `filledSoFar + 1`: 10,000, 15,000, 22,500, … */
+export function reservoirTarget(filledSoFar: number): number {
+	return Math.round(FIRST_RESERVOIR * RESERVOIR_GROWTH ** filledSoFar);
+}
+
 /** A Legendary or better is guaranteed after this many pulls without one. */
 export const PITY_THRESHOLD = 100;
 
@@ -58,17 +81,38 @@ export interface EngineState {
 	readonly pullCount: number;
 	/** Pulls in a row without a Legendary or Mythic. */
 	readonly pityCounter: number;
+	/** Every molecule ever earned. Molecules can't be spent (GDD §5). */
+	readonly molecules: number;
+	/** Molecules in the reservoir being filled now. */
+	readonly reservoirLevel: number;
+	/** Reservoirs filled so far. */
+	readonly reservoirsFilled: number;
+	/** A reservoir was just filled: the next pull is a guaranteed Mythic. */
+	readonly mythicOwed: boolean;
 }
 
-export const initialEngineState: EngineState = { pullCount: 0, pityCounter: 0 };
+export const initialEngineState: EngineState = {
+	pullCount: 0,
+	pityCounter: 0,
+	molecules: 0,
+	reservoirLevel: 0,
+	reservoirsFilled: 0,
+	mythicOwed: false
+};
 
 /** One roll, recorded for transparency mode: the real number and the real odds. */
 export interface RollRecord {
-	readonly what: 'tier' | 'family' | 'edition';
-	/** The integer rolled, in [0, outOf). Null when nothing was rolled (Mythic → Dopamine). */
+	readonly what: 'tier' | 'family' | 'edition' | 'molecules';
+	/**
+	 * The integer rolled, in [0, outOf). Null when nothing was rolled (Mythic →
+	 * Dopamine, or a reservoir's guaranteed Mythic).
+	 */
 	readonly roll: number | null;
 	readonly outOf: number;
+	/** The weighted table rolled on; empty for a range roll. */
 	readonly table: readonly Weighted<string>[];
+	/** For a range roll: result = min + roll. */
+	readonly range?: { readonly min: number; readonly max: number };
 	readonly result: string;
 	/** Why the normal table didn't apply, if it didn't. */
 	readonly note?: string;
@@ -82,6 +126,12 @@ export interface PullResult {
 	readonly edition: Edition;
 	/** True when the pity timer guaranteed this Legendary or Mythic. */
 	readonly pity: boolean;
+	/** True when this pull was a filled reservoir's guaranteed Mythic. */
+	readonly reservoirReward: boolean;
+	/** Molecules this pull awarded. */
+	readonly molecules: number;
+	/** The number of the reservoir this pull filled (1 for the first), or null. */
+	readonly filledReservoir: number | null;
 	readonly rolls: readonly RollRecord[];
 }
 
@@ -116,7 +166,13 @@ function rollOn<T extends string>(
 }
 
 function assertValidState(state: EngineState): void {
+	if (typeof state.mythicOwed !== 'boolean') {
+		throw new RangeError(
+			`EngineState.mythicOwed must be a boolean, got ${String(state.mythicOwed)}`
+		);
+	}
 	for (const [key, value] of Object.entries(state)) {
+		if (key === 'mythicOwed') continue;
 		if (!Number.isInteger(value) || (value as number) < 0) {
 			throw new RangeError(`EngineState.${key} must be a non-negative integer, got ${value}`);
 		}
@@ -132,20 +188,35 @@ export function pull(state: EngineState, rng: Rng): { result: PullResult; state:
 	const pullNumber = state.pullCount + 1;
 	const rolls: RollRecord[] = [];
 
-	// Tier. At the pity threshold only Legendary and Mythic are on the table,
-	// keeping their 9:1 ratio.
-	const pity = state.pityCounter >= PITY_THRESHOLD;
-	const tierTable = pity
-		? TIER_WEIGHTS.filter((t) => LEGENDARY_OR_BETTER.has(t.name))
-		: TIER_WEIGHTS;
-	const tierRoll = rollOn(
-		rng,
-		'tier',
-		tierTable,
-		pity ? `pity: ${state.pityCounter} pulls without a Legendary or Mythic` : undefined
-	);
-	const tier = tierRoll.name;
-	rolls.push(tierRoll.record);
+	// Tier. A filled reservoir's reward comes first: a Mythic, no roll. Otherwise,
+	// at the pity threshold only Legendary and Mythic are on the table, keeping
+	// their 9:1 ratio.
+	const reservoirReward = state.mythicOwed;
+	const pity = !reservoirReward && state.pityCounter >= PITY_THRESHOLD;
+	let tier: Tier;
+	if (reservoirReward) {
+		tier = 'mythic';
+		rolls.push({
+			what: 'tier',
+			roll: null,
+			outOf: 1,
+			table: [{ name: 'mythic', weight: 1 }],
+			result: 'mythic',
+			note: `reservoir #${state.reservoirsFilled} filled: this pull is a guaranteed Mythic`
+		});
+	} else {
+		const tierTable = pity
+			? TIER_WEIGHTS.filter((t) => LEGENDARY_OR_BETTER.has(t.name))
+			: TIER_WEIGHTS;
+		const tierRoll = rollOn(
+			rng,
+			'tier',
+			tierTable,
+			pity ? `pity: ${state.pityCounter} pulls without a Legendary or Mythic` : undefined
+		);
+		tier = tierRoll.name;
+		rolls.push(tierRoll.record);
+	}
 
 	// Family. Mythic is always Dopamine; nothing is rolled.
 	let family: Family;
@@ -180,11 +251,50 @@ export function pull(state: EngineState, rng: Rng): { result: PullResult; state:
 			: editionRoll.record
 	);
 
+	// Molecules: a uniform roll within the tier's range (GDD §5).
+	const range = MOLECULE_RANGES[tier];
+	const moleculeRoll = randomInt(rng, range.max - range.min + 1);
+	const molecules = range.min + moleculeRoll;
+	rolls.push({
+		what: 'molecules',
+		roll: moleculeRoll,
+		outOf: range.max - range.min + 1,
+		table: [],
+		range,
+		result: String(molecules)
+	});
+
+	// Reservoir. Overflow carries into the next one: molecules are never lost.
+	let reservoirLevel = state.reservoirLevel + molecules;
+	let reservoirsFilled = state.reservoirsFilled;
+	let filledReservoir: number | null = null;
+	const target = reservoirTarget(reservoirsFilled);
+	if (reservoirLevel >= target) {
+		reservoirLevel -= target;
+		reservoirsFilled += 1;
+		filledReservoir = reservoirsFilled;
+	}
+
 	return {
-		result: { pullNumber, tier, family, edition, pity, rolls },
+		result: {
+			pullNumber,
+			tier,
+			family,
+			edition,
+			pity,
+			reservoirReward,
+			molecules,
+			filledReservoir,
+			rolls
+		},
 		state: {
 			pullCount: pullNumber,
-			pityCounter: LEGENDARY_OR_BETTER.has(tier) ? 0 : state.pityCounter + 1
+			pityCounter: LEGENDARY_OR_BETTER.has(tier) ? 0 : state.pityCounter + 1,
+			molecules: state.molecules + molecules,
+			reservoirLevel,
+			reservoirsFilled,
+			// Owed if this pull filled one; otherwise any owed Mythic was just paid.
+			mythicOwed: filledReservoir !== null
 		}
 	};
 }
