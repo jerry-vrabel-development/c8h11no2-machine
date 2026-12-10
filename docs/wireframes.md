@@ -62,7 +62,7 @@ Bottom tab bar on mobile, left rail on desktop. Four primary destinations: **Mac
 │                                     │
 │                                     │
 │         ┌─────────────┐             │
-│         │  PULL  ⟿    │             │  ← big juicy button
+│         │  PULL  ⟿    │             │  ← the pull lever (built as a lever, 2026-12-10)
 │         └─────────────┘             │
 │                                     │
 │         Last pull: H-03 ✨           │  ← reference to recent

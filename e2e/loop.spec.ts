@@ -118,3 +118,67 @@ test('the PULL button stays put from click to reveal', async ({ page }) => {
 	await ready(page);
 	expect(await top()).toBe(home);
 });
+
+test.describe('the pull lever', () => {
+	const knobDrop = (page: Page) =>
+		page
+			.locator('.knob')
+			.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42);
+
+	async function drag(page: Page, distance: number) {
+		const knob = (await page.locator('.knob').boundingBox())!;
+		const x = knob.x + knob.width / 2;
+		const y = knob.y + knob.height / 2;
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x, y + distance, { steps: 8 });
+		await page.mouse.up();
+	}
+
+	test('pulls when dragged all the way down', async ({ page }) => {
+		await page.goto('./');
+		await ready(page);
+		await skipAnticipation(page);
+		await drag(page, 120);
+		await expect(page.locator('.pulled-card article')).toBeVisible();
+	});
+
+	test('springs back without pulling when let go early', async ({ page }) => {
+		await page.goto('./');
+		await ready(page);
+		await skipAnticipation(page);
+		await drag(page, 30);
+		await page.waitForTimeout(600);
+		await expect(page.locator('.pulled-card article')).toHaveCount(0);
+		expect(await molecules(page)).toBe(0);
+		// Move off the lever: hovering dips the knob 6px on purpose.
+		await page.mouse.move(0, 0);
+		await expect.poll(() => knobDrop(page)).toBe(0);
+	});
+
+	test('pulls from the keyboard with Enter and with Space', async ({ page }) => {
+		await page.goto('./');
+		await ready(page);
+		await skipAnticipation(page);
+		const lever = page.getByRole('button', { name: 'PULL' });
+		await lever.focus();
+		await page.keyboard.press('Enter');
+		await expect(page.locator('.pulled-card article')).toBeVisible();
+		await ready(page);
+		const first = await molecules(page);
+		await lever.focus();
+		await page.keyboard.press('Space');
+		await ready(page);
+		expect(await molecules(page)).toBeGreaterThan(first);
+	});
+
+	test('stays down while a pull runs, and comes back up when it is ready', async ({ page }) => {
+		await page.goto('./');
+		await ready(page);
+		await page.getByRole('button', { name: 'PULL' }).click();
+		await page.mouse.move(0, 0); // hovering dips the knob 6px on purpose
+		await expect.poll(() => knobDrop(page)).toBeGreaterThan(80);
+		await ready(page);
+		await expect.poll(() => knobDrop(page)).toBe(0);
+	});
+});
