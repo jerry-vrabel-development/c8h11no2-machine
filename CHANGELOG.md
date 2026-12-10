@@ -2,7 +2,9 @@
 
 All notable changes to this project. Dates are when the change reached `main`.
 
-## Unreleased
+## 0.3.0 — 2026-12-10
+
+The v0.3 loop: pull → creature card → saved → collection. Every v0.3 roadmap item except the pull stockpile (#16), which waits on the pull-economy decision (#1).
 
 ### Added
 
