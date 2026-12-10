@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { resolve } from '$app/paths';
 	import DebugPanel from '#lib/components/DebugPanel.svelte';
 	import { initialEngineState, pull as enginePull, type PullResult } from '#lib/engine/engine.ts';
 	import { cryptoRng } from '#lib/engine/rng.ts';
@@ -180,6 +181,7 @@
 	</main>
 
 	<footer class="footer">
+		<a class="lab-link" href={resolve('/creatures')}>creature lab →</a>
 		<span class="audio-status">{audioStatus}</span>
 	</footer>
 </div>
@@ -329,7 +331,18 @@
 		padding: 16px 88px 16px 32px;
 		border-top: 1px solid var(--border);
 		display: flex;
-		justify-content: flex-end;
+		justify-content: space-between;
+		align-items: center;
+		gap: 16px;
+	}
+	.lab-link {
+		font-size: 10px;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--text-mid);
+	}
+	.lab-link:hover {
+		color: var(--text);
 	}
 	@media (min-width: 768px) {
 		.footer {
