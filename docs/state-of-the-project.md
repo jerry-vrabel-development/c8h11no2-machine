@@ -178,6 +178,12 @@ A periodic gut-check section. Update honestly each time.
 - Game engine done (#14): crypto randomness, tier/family/edition rolls,
   pity timer, tested over 100,000 seeded pulls. Engine state is in
   memory only until saving lands (#18)
+- **v0.3 loop done (#19):** pull → creature card → saved → collection.
+  13 creatures (three Rares added). Playwright e2e in CI
+- Saving done (#18): reload-safe, two-tab-safe, never overwrites a damaged
+  save
+- Molecule economy and reservoir done (#15). Measured: first reservoir at
+  ≈1,280 pulls, not the GDD's ~1,600
 - Open design question: pity at 100 makes the real Legendary+ rate
   ≈1.57%, not 1%. Transparency mode must show it (decisions.md)
 

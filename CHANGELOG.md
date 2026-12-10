@@ -2,9 +2,34 @@
 
 All notable changes to this project. Dates are when the change reached `main`.
 
-## Unreleased
+## 0.3.0 — 2026-12-10
+
+The v0.3 loop: pull → creature card → saved → collection. Every v0.3 roadmap item except the pull stockpile (#16), which waits on the pull-economy decision (#1).
 
 ### Added
+
+- **The full loop** (#19): every pull gives a creature card, shown at the reveal. The engine rolls the tier as published, then one of that tier's creatures, weighted by family atom count, and computes each creature's exact odds.
+- **Collection** page: found creatures with every edition and count; creatures not found yet as silhouettes with tier, family and honest odds. Cards are saved with each pull, in the same transaction.
+- **Three Rare creatures** in the card bible and the app: C-03 Nanotube Serpent, H-02 Tritium Ghost, O-02 Rust Beetle, with new pixel-art forms.
+- **Playwright end-to-end tests** in CI, on desktop and an Android profile: the full loop, reload, and reduced motion, with axe checks.
+- 12 more unit tests (91 in all), including 200,000 pulls landing on each creature at its computed odds.
+
+### Fixed
+
+- During a new pull's anticipation, the stage showed the previous tier; it's now cleared until the reveal.
+
+- **Saving** (#18): progress, pull history (newest 1,000, with every roll) and settings are kept in IndexedDB, so a reload or a closed tab no longer starts over. Versioned schema with a migration list.
+- Each pull is saved atomically before it's shown; a pull rolled in a stale tab is refused and that tab catches up, with a note.
+- Plain-words notes when the browser blocks storage or a saved game can't be read; an unreadable save is never overwritten.
+- 12 save tests against fake-indexeddb, and browser checks of reload, two tabs, blocked storage and a damaged save.
+
+### Changed
+
+- "Reset all" in the debug panel now asks for a second click, since it deletes the saved game.
+
+- **Molecule economy** (#15): each pull rolls its molecules within the tier's GDD range, recorded for transparency mode. Settle ticks follow the amount (one per molecule, up to the tier's cap).
+- **The reservoir**: 10,000 molecules, then 1.5× the last each time; overflow carries over; filling one makes the next pull a guaranteed Mythic. A meter on the machine shows the level as numbers and a bar, and announces a fill.
+- 15 more tests (67 in all), including 100,000-pull averages (≈7.09 a pull, ≈7.84 with pity) and a books-balance check over a simulated player.
 
 - **Creature data** (#17): the 10 creatures written in the card bible, as typed data with a validation test. Words are copied from the bible, not invented.
 - **Prototype pixel art drawn in code** (`src/lib/art/sprite.ts`, art-plan Phase 0): ten forms on a 32×32 grid with lighting, outline and eyes; Shiny palettes from the bible.

@@ -10,19 +10,31 @@
 		finish?: 'holo' | 'gold' | null;
 		/** Display size in CSS pixels; a multiple of 32 keeps pixels square. */
 		size?: number;
+		/** Just the outline shape, in one dark colour: a creature not found yet. */
+		silhouette?: boolean;
 	}
 
-	let { creature, shiny = false, finish = null, size = 128 }: Props = $props();
+	let { creature, shiny = false, finish = null, size = 128, silhouette = false }: Props = $props();
+
+	const SILHOUETTE = '#2a3140';
 
 	// Unique per instance, so many sprites on one page don't share gradients.
 	const uid = $props.id();
 
 	// Hand-made art wins; otherwise the creature is drawn in code from its data.
-	let runs = $derived(creature.art ? [] : spriteRuns(drawCreature(creature, { shiny })));
+	// Silhouettes are always drawn in code, so a hand-made image can't leak through.
+	let drawn = $derived(silhouette || !creature.art);
+	let runs = $derived.by(() => {
+		if (!drawn) return [];
+		const r = spriteRuns(drawCreature(creature, { shiny }));
+		return silhouette ? r.map((run) => ({ ...run, colour: SILHOUETTE })) : r;
+	});
 	let artSrc = $derived(
-		creature.art ? asset(`/art/${creature.art}` as Parameters<typeof asset>[0]) : null
+		drawn || !creature.art ? null : asset(`/art/${creature.art}` as Parameters<typeof asset>[0])
 	);
-	let label = $derived(`${creature.name}${shiny ? ', Shiny palette' : ''}`);
+	let label = $derived(
+		silhouette ? 'An undiscovered creature' : `${creature.name}${shiny ? ', Shiny palette' : ''}`
+	);
 </script>
 
 {#if artSrc}

@@ -27,6 +27,17 @@
 	}: Props = $props();
 
 	let open = $state(false);
+	/** Reset deletes the saved game, so it takes two clicks. */
+	let resetArmed = $state(false);
+
+	function onResetClick(): void {
+		if (!resetArmed) {
+			resetArmed = true;
+			return;
+		}
+		resetArmed = false;
+		onreset();
+	}
 	let slider = $state(0);
 
 	function onSlider(): void {
@@ -122,7 +133,12 @@
 	</div>
 
 	<div class="section">
-		<button type="button" class="btn" onclick={onreset}>reset all</button>
+		<button type="button" class="btn" class:armed={resetArmed} onclick={onResetClick}>
+			{resetArmed ? 'confirm: delete saved game' : 'reset all'}
+		</button>
+		{#if resetArmed}
+			<button type="button" class="btn" onclick={() => (resetArmed = false)}>cancel</button>
+		{/if}
 	</div>
 </section>
 
@@ -311,6 +327,13 @@
 	/* The check mark carries the on/off state, not just the colour change. */
 	.toggle.active::before {
 		content: '✓  ';
+	}
+	.btn.armed {
+		border-color: var(--c-mythic);
+		color: var(--text-bright);
+	}
+	.btn + .btn {
+		margin-top: 6px;
 	}
 	.btn:hover {
 		border-color: #3a3a50;

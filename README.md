@@ -16,7 +16,16 @@ The mechanic is the satire. We use real variable-ratio reinforcement patterns _a
 
 ## What's built so far
 
-The **v0.1 audio spike**: one button, a weighted roll across six tiers, and a four-act reveal (anticipation → drop → bloom → settle) made entirely with procedural sound in Tone.js. No audio files. A debug panel (**DBG**) can force any tier and adjust the anticipation length. It's a prototype to test how the pull _feels_; there are no creatures, collection or saving yet.
+The core loop works end to end (v0.3):
+
+- **Pull:** a four-act reveal (anticipation → drop → bloom → settle) with procedural sound in Tone.js, then a creature card. The engine rolls tier, creature, edition and molecules with crypto randomness, has a pity timer, and logs every roll for the coming transparency mode.
+- **13 creatures** from the card bible, drawn in code as pixel art until artists come on board, in five editions (Standard, First Edition, Holo, Shiny, Gold).
+- **Molecules and the reservoir:** 10,000 to fill the first; a full reservoir guarantees a Mythic.
+- **Collection:** every creature and edition you've pulled, with counts; the ones not found yet show their honest odds.
+- **Saving** in the browser (IndexedDB), safe across reloads and two open tabs.
+- A debug panel (**DBG**) can force any tier and adjust the anticipation, and a creature lab shows every card.
+
+Not yet: the pull stockpile, badges, transparency mode, settings and the PWA install.
 
 It's deployed to GitHub Pages from `main`: https://jerry-vrabel-development.github.io/c8h11no2-machine/
 

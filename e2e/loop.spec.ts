@@ -1,0 +1,98 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+/** Waits until PULL can be pressed (the save has loaded, the last pull settled). */
+async function ready(page: Page) {
+	await expect(page.getByRole('button', { name: 'PULL' })).toBeEnabled({ timeout: 20_000 });
+}
+
+async function skipAnticipation(page: Page) {
+	await page.getByRole('button', { name: /DBG/ }).click();
+	await page.getByRole('button', { name: 'skip anticipation' }).click();
+	await page.getByRole('button', { name: 'Close debug panel' }).click();
+}
+
+async function pullTimes(page: Page, n: number) {
+	for (let i = 0; i < n; i++) {
+		await ready(page);
+		await page.getByRole('button', { name: 'PULL' }).click();
+		// The card arrives at the reveal.
+		await expect(page.locator('.pulled-card article')).toBeVisible();
+	}
+	await ready(page);
+}
+
+const molecules = async (page: Page) =>
+	Number((await page.locator('.counter').innerText()).replace(/,/g, ''));
+
+test('pull → reveal → card → collection, saved across a reload', async ({ page }) => {
+	await page.goto('./');
+	await ready(page);
+	await skipAnticipation(page);
+
+	await pullTimes(page, 6);
+	const card = page.locator('.pulled-card article');
+	await expect(card).toHaveAttribute(
+		'aria-label',
+		/, (Common|Uncommon|Rare|Epic|Legendary|Mythic) /
+	);
+	expect(await molecules(page)).toBeGreaterThanOrEqual(6);
+	expect(
+		(await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations.map((v) => v.id)
+	).toEqual([]);
+
+	await page.getByRole('link', { name: /collection/ }).click();
+	await expect(page.getByRole('heading', { name: 'Collection' })).toBeVisible();
+	await expect(page.getByText(/of 13 creatures found/)).toBeVisible();
+	await expect(page.getByText(/· 6 pulls/)).toBeVisible();
+
+	// Every pull is counted somewhere in the collection.
+	const counts = await page.locator('.owned').allInnerTexts();
+	const total = counts
+		.join(' ')
+		.match(/×(\d+)/g)
+		?.reduce((n, m) => n + Number(m.slice(1)), 0);
+	expect(total).toBe(6);
+	// Creatures not found yet show their honest odds, not their names.
+	await expect(page.getByText('Not found yet').first()).toBeVisible();
+	await expect(page.getByText(/about 1 in [\d,]+ pulls/).first()).toBeVisible();
+	expect(
+		(await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations.map((v) => v.id)
+	).toEqual([]);
+
+	await page.reload();
+	await expect(page.getByText(/· 6 pulls/)).toBeVisible();
+	expect((await page.locator('.owned').allInnerTexts()).length).toBe(counts.length);
+});
+
+test('the machine remembers progress after a reload', async ({ page }) => {
+	await page.goto('./');
+	await ready(page);
+	await skipAnticipation(page);
+	await pullTimes(page, 3);
+	const before = await molecules(page);
+	await page.reload();
+	await ready(page);
+	expect(await molecules(page)).toBe(before);
+});
+
+test.describe('with reduced motion', () => {
+	test.use({ reducedMotion: 'reduce' });
+
+	test('nothing keeps moving once the card is shown', async ({ page }) => {
+		await page.goto('./');
+		await ready(page);
+		await skipAnticipation(page);
+		await pullTimes(page, 1);
+		const looping = await page.evaluate(
+			() =>
+				document
+					.getAnimations()
+					.filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity)
+					.length
+		);
+		expect(looping).toBe(0);
+	});
+});

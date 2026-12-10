@@ -29,6 +29,41 @@
 
 > Entries before 2026-10-23 were first logged without a day; their dates are the day each entry was committed to this repo.
 
+### 2026-12-10 — Pulls give written creatures: tier first, then creature by family weight
+
+**Decision:** (#19, Jerry's call between "unidentified specimen" cards and "only roll what exists")
+1. The **tier roll stays as published** (60 / 25 / 10 / 4 / 0.9 / 0.1%).
+2. Then the engine picks **one of that tier's written creatures**, weighted by its family's atom count (C 8, H 11, N 1, O 2, Dopamine 1). The pull's family is that creature's family.
+3. The engine computes **each creature's exact odds** (`creatureOdds`), so transparency mode and the collection can show true per-creature chances.
+4. Every tier must have at least one creature (enforced and tested). The Rare tier was empty, so three Rares were added to the card bible: C-03 Nanotube Serpent, H-02 Tritium Ghost, O-02 Rust Beetle (drafted from the bible's own suggestions, approved by Jerry).
+
+**Context:** With only 13 creatures, many tier × family slots are empty. Placeholder cards would need migrating when real creatures fill those slots; rolling only existing creatures without keeping the tier roll would have dropped the Rare tier and made the published odds false.
+
+**Consequences:** Family rates now depend on which creatures exist; e.g. every Uncommon is Bolt Mite until more Uncommons are written. The old mismatch where the engine could roll a Legendary Nitrogen (which the bible doesn't plan) is gone. Adding a creature to the data needs no other change: it joins its tier and the odds recompute.
+
+**Alternatives considered:**
+- "Unidentified specimen" cards for empty slots — honest, but placeholder cards in collections would need migrating later
+- Nearest written creature at another tier — the card's tier wouldn't match the roll
+
+---
+
+### 2026-12-10 — Molecules: ranges, overflow, the reservoir Mythic
+
+**Decision:** (#15)
+1. **Molecules roll within the GDD's ranges** (Common 1–3 … Mythic 250–500), uniformly, rather than fixed amounts (Jerry's call). A slightly different reward every pull is the variable-ratio mechanic the project satirises, and the roll is shown in transparency mode.
+2. **Overflow carries into the next reservoir.** Molecules are "pure progress markers"; discarding the extra would be a quiet penalty.
+3. **The reservoir's guaranteed Mythic is the next pull**, takes precedence over the pity timer, and resets pity like any Mythic.
+
+**Finding:** the GDD's "average pull ≈ 6 molecules" and "~1,600 pulls to fill" don't match its own tables. The tables give ≈7.09 a pull; with pity, ≈7.84, so the first fill takes ≈1,280 pulls (a 200-player simulation: mean 1,281, 80% between 1,199 and 1,374). Pinned in tests.
+
+**Alternatives considered:**
+- Fixed amounts per tier (the spike's 2/6/15/35/100/350) — simpler, but drops the variability the GDD specified
+- Discard overflow / reset the meter to 0 as the GDD says literally — loses molecules for no design reason
+
+**Revisit when:** playtesting says the first reservoir comes too fast or too slow; the lever is `FIRST_RESERVOIR` (10,000).
+
+---
+
 ### 2026-12-10 — Engine rules: First Edition, Mythic family, pity
 
 **Decision:** Three rules the GDD left open, settled while building the engine (#14):
