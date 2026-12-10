@@ -1,0 +1,511 @@
+// Procedural pixel art: draws a creature on a 32×32 grid from its data
+// (art-plan.md Phase 0: art never blocks play). Pure: no DOM, so it runs in
+// tests, in prerendering and in the browser alike, and always gives the same
+// picture for the same creature.
+
+import type { Creature, Palette, SpriteForm } from '../creatures/creatures.ts';
+
+export const SPRITE_SIZE = 32;
+
+/** What each cell holds. The palette turns these into colours. */
+export const Px = {
+	empty: 0,
+	outline: 1,
+	shade: 2,
+	body: 3,
+	light: 4,
+	accent: 5,
+	accent2: 6,
+	eye: 7,
+	eyeHighlight: 8
+} as const;
+export type Px = (typeof Px)[keyof typeof Px];
+
+export interface Sprite {
+	readonly size: number;
+	/** Row-major, `size * size` cells. */
+	readonly cells: Uint8Array;
+	/** Colour for each Px value; index 0 (empty) is transparent. */
+	readonly colours: readonly (string | null)[];
+}
+
+const EYE_HIGHLIGHT = '#f6f8ff';
+
+class Grid {
+	readonly cells = new Uint8Array(SPRITE_SIZE * SPRITE_SIZE);
+
+	inside(x: number, y: number): boolean {
+		return x >= 0 && y >= 0 && x < SPRITE_SIZE && y < SPRITE_SIZE;
+	}
+	get(x: number, y: number): number {
+		return this.inside(x, y) ? this.cells[y * SPRITE_SIZE + x]! : Px.empty;
+	}
+	set(x: number, y: number, v: Px): void {
+		if (this.inside(x, y)) this.cells[y * SPRITE_SIZE + x] = v;
+	}
+	/** Fill every cell whose centre passes the test. */
+	fill(test: (cx: number, cy: number) => boolean, v: Px): void {
+		for (let y = 0; y < SPRITE_SIZE; y++) {
+			for (let x = 0; x < SPRITE_SIZE; x++) {
+				if (test(x + 0.5, y + 0.5)) this.set(x, y, v);
+			}
+		}
+	}
+	/** Recolour cells that currently hold `from` and pass the test. */
+	recolour(from: Px, test: (cx: number, cy: number) => boolean, to: Px): void {
+		for (let y = 0; y < SPRITE_SIZE; y++) {
+			for (let x = 0; x < SPRITE_SIZE; x++) {
+				if (this.get(x, y) === from && test(x + 0.5, y + 0.5)) this.set(x, y, to);
+			}
+		}
+	}
+	/** A 1px line (Bresenham). */
+	line(x0: number, y0: number, x1: number, y1: number, v: Px): void {
+		let x = Math.round(x0);
+		let y = Math.round(y0);
+		const xe = Math.round(x1);
+		const ye = Math.round(y1);
+		const dx = Math.abs(xe - x);
+		const dy = -Math.abs(ye - y);
+		const sx = x < xe ? 1 : -1;
+		const sy = y < ye ? 1 : -1;
+		let err = dx + dy;
+		for (;;) {
+			this.set(x, y, v);
+			if (x === xe && y === ye) return;
+			const e2 = 2 * err;
+			if (e2 >= dy) {
+				err += dy;
+				x += sx;
+			}
+			if (e2 <= dx) {
+				err += dx;
+				y += sy;
+			}
+		}
+	}
+	disc(cx: number, cy: number, r: number, v: Px): void {
+		this.fill((x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r, v);
+	}
+}
+
+// ── Geometry helpers ──────────────────────────────────────────────
+
+const inCircle = (cx: number, cy: number, r: number) => (x: number, y: number) =>
+	(x - cx) ** 2 + (y - cy) ** 2 <= r * r;
+
+/** Even-odd point-in-polygon test. */
+function inPolygon(points: readonly (readonly [number, number])[]) {
+	return (x: number, y: number): boolean => {
+		let inside = false;
+		for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+			const [xi, yi] = points[i]!;
+			const [xj, yj] = points[j]!;
+			if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+		}
+		return inside;
+	};
+}
+
+function regularPolygon(cx: number, cy: number, r: number, sides: number, rotation = 0) {
+	return Array.from({ length: sides }, (_, i) => {
+		const a = rotation + (i * 2 * Math.PI) / sides;
+		return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
+	});
+}
+
+// ── Shared passes ─────────────────────────────────────────────────
+
+/** Light from the top left: rim-light that edge, shade the bottom-right edge. */
+function shadeBody(g: Grid, depth = 2): void {
+	const snapshot = g.cells.slice();
+	const at = (x: number, y: number) =>
+		x < 0 || y < 0 || x >= SPRITE_SIZE || y >= SPRITE_SIZE
+			? Px.empty
+			: snapshot[y * SPRITE_SIZE + x]!;
+	for (let y = 0; y < SPRITE_SIZE; y++) {
+		for (let x = 0; x < SPRITE_SIZE; x++) {
+			if (at(x, y) !== Px.body) continue;
+			let toShade = false;
+			for (let d = 1; d <= depth; d++) if (at(x + d, y + d) === Px.empty) toShade = true;
+			if (toShade) {
+				g.set(x, y, Px.shade);
+			} else if (at(x - 1, y - 1) === Px.empty || at(x, y - 1) === Px.empty) {
+				g.set(x, y, Px.light);
+			}
+		}
+	}
+}
+
+/** A 1px outline around everything drawn so far. */
+function outline(g: Grid): void {
+	const snapshot = g.cells.slice();
+	const filled = (x: number, y: number) =>
+		x >= 0 && y >= 0 && x < SPRITE_SIZE && y < SPRITE_SIZE && snapshot[y * SPRITE_SIZE + x] !== 0;
+	for (let y = 0; y < SPRITE_SIZE; y++) {
+		for (let x = 0; x < SPRITE_SIZE; x++) {
+			if (snapshot[y * SPRITE_SIZE + x] !== Px.empty) continue;
+			if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) {
+				g.set(x, y, Px.outline);
+			}
+		}
+	}
+}
+
+/** Two dot eyes: 2×2 dark with a 1px highlight, `gap` cells apart. */
+function eyes(g: Grid, x: number, y: number, gap = 5): void {
+	for (const ex of [x, x + gap]) {
+		g.set(ex, y, Px.eye);
+		g.set(ex + 1, y, Px.eye);
+		g.set(ex, y + 1, Px.eye);
+		g.set(ex + 1, y + 1, Px.eye);
+		g.set(ex, y, Px.eyeHighlight);
+	}
+}
+
+/** A small four-point sparkle. */
+function sparkle(g: Grid, x: number, y: number, v: Px = Px.accent): void {
+	g.set(x, y, v);
+	g.set(x - 1, y, v);
+	g.set(x + 1, y, v);
+	g.set(x, y - 1, v);
+	g.set(x, y + 1, v);
+}
+
+// ── The forms ─────────────────────────────────────────────────────
+
+type Form = (g: Grid) => void;
+
+const FORMS: Record<SpriteForm, Form> = {
+	/** Graphyte: a pointy-top hexagonal flake with graphite layers. */
+	flake(g) {
+		const cx = 16;
+		const cy = 17;
+		const r = 12;
+		g.fill((x, y) => {
+			const dx = Math.abs(x - cx);
+			const dy = Math.abs(y - cy);
+			return dx <= (r * Math.sqrt(3)) / 2 && dy + dx / Math.sqrt(3) <= r;
+		}, Px.body);
+		shadeBody(g);
+		// Layers of graphite sheet: slightly offset light streaks.
+		for (const [y, x0, x1] of [
+			[11, 11, 19],
+			[22, 12, 21],
+			[25, 14, 19]
+		] as const) {
+			for (let x = x0; x <= x1; x++) if (g.get(x, y) === Px.body) g.set(x, y, Px.accent);
+		}
+		outline(g);
+		eyes(g, 12, 16, 6);
+	},
+
+	/** Diamond Sprite: a cut gem, light facets left, shaded right, with sparkles. */
+	crystal(g) {
+		const gem = inPolygon([
+			[10, 7],
+			[22, 7],
+			[27, 13],
+			[16, 28],
+			[5, 13]
+		]);
+		g.fill(gem, Px.body);
+		// Facets: crown table and the pavilion's two halves.
+		g.recolour(Px.body, (x, y) => y < 13 && x > 11 && x < 21, Px.light);
+		g.recolour(Px.body, (x, y) => y >= 13 && x > 16 + (y - 13) * 0.15, Px.shade);
+		g.line(5, 13, 27, 13, Px.accent);
+		g.line(11, 7, 8, 13, Px.light);
+		g.line(21, 7, 24, 13, Px.shade);
+		g.line(11, 13, 16, 27, Px.light);
+		outline(g);
+		eyes(g, 12, 16, 6);
+		sparkle(g, 4, 5, Px.accent);
+		sparkle(g, 28, 22, Px.accent2);
+		g.set(26, 4, Px.accent2);
+		g.set(6, 24, Px.accent);
+	},
+
+	/** Protonpuff: a soft dithered puffball with the proton glowing at its centre. */
+	puff(g) {
+		const cx = 16;
+		const cy = 17;
+		g.fill(inCircle(cx, cy, 10), Px.body);
+		// Fuzzy edge: a checkerboard of cells just past the circle.
+		g.fill(
+			(x, y) =>
+				!inCircle(cx, cy, 10)(x, y) &&
+				inCircle(cx, cy, 11.6)(x, y) &&
+				(Math.floor(x) + Math.floor(y)) % 2 === 0,
+			Px.body
+		);
+		shadeBody(g, 1);
+		// Soft glow high on the left, clear of the eyes.
+		g.recolour(Px.body, inCircle(cx - 5, cy - 6, 2.6), Px.light);
+		outline(g);
+		// The proton: a glowing dot below the eyes.
+		g.disc(cx, cy + 4, 1.6, Px.accent);
+		g.set(15, 20, Px.light);
+		eyes(g, 11, 14, 8);
+	},
+
+	/** Bolt Mite: a lightning-bolt body with sparks around it. */
+	zigzag(g) {
+		g.fill(
+			inPolygon([
+				[19, 2],
+				[7, 17],
+				[14, 17],
+				[10, 30],
+				[25, 13],
+				[17, 13],
+				[23, 2]
+			]),
+			Px.body
+		);
+		shadeBody(g, 1);
+		outline(g);
+		eyes(g, 13, 14, 4);
+		sparkle(g, 5, 7);
+		sparkle(g, 27, 23);
+		g.set(27, 5, Px.accent);
+		g.set(4, 26, Px.accent);
+	},
+
+	/** Bubbleling: a clear bubble with a bright surface highlight and two little bubbles. */
+	bubble(g) {
+		const cx = 15;
+		const cy = 17;
+		g.fill(inCircle(cx, cy, 11), Px.body);
+		// Surface tension: a darker inner rim, a clear middle.
+		g.recolour(Px.body, (x, y) => !inCircle(cx, cy, 9.5)(x, y), Px.shade);
+		// Highlight arc and specular glint, top left.
+		g.recolour(
+			Px.body,
+			(x, y) => inCircle(cx, cy, 8.5)(x, y) && !inCircle(cx + 1.5, cy + 1.5, 8)(x, y),
+			Px.light
+		);
+		g.disc(cx - 5, cy - 5, 1.2, Px.accent);
+		g.fill(inCircle(27.5, 7.5, 2), Px.body);
+		g.fill(inCircle(25, 2.8, 1.1), Px.body);
+		outline(g);
+		g.set(27, 7, Px.light);
+		eyes(g, 11, 17, 6);
+	},
+
+	/** The Buckyball: a football of C₆₀ — black pentagons joined by seams. */
+	buckyball(g) {
+		const cx = 16;
+		const cy = 16;
+		const sphere = inCircle(cx, cy, 12.5);
+		g.fill(sphere, Px.body);
+		shadeBody(g, 2);
+		// Seams first, then the pentagons over them.
+		const centre = regularPolygon(cx, cy, 3.4, 5, -Math.PI / 2);
+		const rim = centre.map((_, i) => {
+			const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+			return [cx + 9.6 * Math.cos(a), cy + 9.6 * Math.sin(a), a] as const;
+		});
+		for (let i = 0; i < 5; i++) {
+			const [vx, vy] = centre[i]!;
+			const [rx, ry] = rim[i]!;
+			const [nx, ny] = rim[(i + 1) % 5]!;
+			g.line(vx, vy, rx, ry, Px.shade);
+			// Hexagon edges between neighbouring rim pentagons.
+			g.line(
+				(vx + rx) / 2,
+				(vy + ry) / 2,
+				(rx + nx) / 2 + (cx - (rx + nx) / 2) * 0.15,
+				(ry + ny) / 2 + (cy - (ry + ny) / 2) * 0.15,
+				Px.shade
+			);
+		}
+		g.fill(inPolygon(centre), Px.outline);
+		for (const [rx, ry, a] of rim) {
+			const pentagon = inPolygon(regularPolygon(rx, ry, 2.4, 5, a));
+			g.fill((x, y) => pentagon(x, y) && sphere(x, y), Px.outline);
+		}
+		outline(g);
+		// A soft golden glow: a few cells around the sphere.
+		for (const [x, y] of [
+			[2, 9],
+			[29, 12],
+			[5, 27],
+			[26, 28],
+			[16, 1]
+		] as const)
+			g.set(x, y, Px.accent);
+	},
+
+	/** Star Forger: a bright core, a halo and rays, one long flare. */
+	star(g) {
+		const cx = 16;
+		const cy = 16;
+		for (let i = 0; i < 8; i++) {
+			const a = (i * Math.PI) / 4;
+			const len = i % 2 === 0 ? 14 : 11;
+			g.line(cx, cy, cx + len * Math.cos(a), cy + len * Math.sin(a), Px.accent2);
+		}
+		g.fill(inCircle(cx, cy, 9), Px.shade);
+		g.fill(inCircle(cx, cy, 7.5), Px.body);
+		g.recolour(Px.body, inCircle(cx - 2, cy - 2, 4.5), Px.light);
+		g.disc(cx - 3, cy - 3, 1.3, Px.accent);
+		// A flare licking off the top right.
+		g.fill(inCircle(24.5, 8.5, 2.2), Px.body);
+		outline(g);
+		eyes(g, 12, 16, 6);
+	},
+
+	/** Combustor: layered flame tongues over a smoke trail. */
+	flame(g) {
+		// Smoke trail first, so the flame draws over it.
+		for (const [x, y, r] of [
+			[24, 6, 2.2],
+			[27, 2.5, 1.6]
+		] as const)
+			g.fill(inCircle(x, y, r), Px.accent2);
+		const flame = (scale: number) => {
+			const tongues: readonly (readonly [number, number])[] = [
+				[16, 2],
+				[19, 9],
+				[22, 6],
+				[23, 13],
+				[25, 18],
+				[24, 25],
+				[16, 30],
+				[8, 25],
+				[7, 18],
+				[9, 13],
+				[10, 7],
+				[13, 11]
+			];
+			const cy = 21;
+			return inPolygon(tongues.map(([x, y]) => [16 + (x - 16) * scale, cy + (y - cy) * scale]));
+		};
+		g.fill(flame(1), Px.body);
+		shadeBody(g, 1);
+		// Hotter towards the middle: inner tongue, then a white-hot core.
+		g.recolour(Px.body, flame(0.62), Px.light);
+		g.recolour(Px.light, flame(0.32), Px.accent);
+		outline(g);
+		eyes(g, 12, 20, 6);
+	},
+
+	/** Dopa Prime: dopamine's skeleton — benzene ring, two OH groups, the CH₂CH₂NH₂ tail. */
+	molecule(g) {
+		// A faint mandala glow behind the molecule.
+		g.fill(
+			(x, y) =>
+				inCircle(15.5, 16, 15)(x, y) &&
+				!inCircle(15.5, 16, 13.5)(x, y) &&
+				(Math.floor(x) + Math.floor(y)) % 2 === 0,
+			Px.shade
+		);
+		const ring = regularPolygon(12, 18, 6, 6, 0); // flat sides top and bottom
+		type Point = readonly [number, number];
+		// A hexagon always has exactly six corners.
+		const [v0, v1, v2, v3, v4, v5] = ring as unknown as readonly [
+			Point,
+			Point,
+			Point,
+			Point,
+			Point,
+			Point
+		];
+		const bond = (a: readonly [number, number], b: readonly [number, number]) =>
+			g.line(a[0], a[1], b[0], b[1], Px.body);
+		for (let i = 0; i < 6; i++) bond(ring[i]!, ring[(i + 1) % 6]!);
+		// Aromatic ring: an inner circle of light.
+		g.fill((x, y) => inCircle(12, 18, 3.2)(x, y) && !inCircle(12, 18, 2.2)(x, y), Px.light);
+		// Two hydroxyls (the catechol), and the ethylamine tail.
+		const o1: [number, number] = [v4[0] - 2, v4[1] - 5];
+		const o2: [number, number] = [v3[0] - 5, v3[1]];
+		const c1: [number, number] = [v0[0] + 4, v0[1] - 3];
+		const c2: [number, number] = [c1[0] + 4, c1[1] + 3];
+		const n: [number, number] = [c2[0] + 3.5, c2[1] - 3];
+		bond(v4, o1);
+		bond(v3, o2);
+		bond(v0, c1);
+		bond(c1, c2);
+		bond(c2, n);
+		for (const v of [v0, v1, v2, v3, v4, v5, c1, c2]) g.disc(v[0], v[1], 1.2, Px.light);
+		g.disc(o1[0], o1[1], 1.8, Px.accent);
+		g.disc(o2[0], o2[1], 1.8, Px.accent);
+		g.disc(n[0], n[1], 1.8, Px.accent2);
+		outline(g);
+	},
+
+	/** The Receptor: a horseshoe protein with a small dopamine ring bound in its pocket. */
+	receptor(g) {
+		const cx = 16;
+		const cy = 17;
+		g.fill((x, y) => {
+			const d2 = (x - cx) ** 2 + (y - cy) ** 2;
+			const open = y < cy - 2 && Math.abs(x - cx) < 5.5;
+			return d2 <= 13 ** 2 && d2 >= 6.5 ** 2 && !open;
+		}, Px.body);
+		shadeBody(g, 2);
+		// Helix stripes across the protein.
+		for (let i = 0; i < 7; i++) {
+			const a = Math.PI * 0.15 + (i * Math.PI * 1.7) / 6 + Math.PI / 2;
+			g.line(
+				cx + 7.5 * Math.cos(a),
+				cy + 7.5 * Math.sin(a),
+				cx + 12 * Math.cos(a),
+				cy + 12 * Math.sin(a),
+				Px.shade
+			);
+		}
+		// The bound ligand: a small ring, glowing.
+		g.fill(inPolygon(regularPolygon(cx, cy, 3.6, 6, 0)), Px.accent2);
+		g.fill(inPolygon(regularPolygon(cx, cy, 1.8, 6, 0)), Px.accent);
+		outline(g);
+		sparkle(g, cx, cy - 8, Px.accent);
+		g.set(cx - 4, cy - 6, Px.accent);
+		g.set(cx + 4, cy - 6, Px.accent);
+	}
+};
+
+function coloursFor(p: Palette): (string | null)[] {
+	return [
+		null,
+		p.outline,
+		p.shade,
+		p.body,
+		p.light,
+		p.accent,
+		p.accent2 ?? p.accent,
+		p.eye,
+		EYE_HIGHLIGHT
+	];
+}
+
+/** Draw a creature. `shiny` swaps in its Shiny-edition palette. */
+export function drawCreature(creature: Creature, options: { shiny?: boolean } = {}): Sprite {
+	const g = new Grid();
+	FORMS[creature.form](g);
+	return {
+		size: SPRITE_SIZE,
+		cells: g.cells,
+		colours: coloursFor(options.shiny ? creature.shiny : creature.palette)
+	};
+}
+
+/**
+ * Horizontal runs of one colour, for drawing with few SVG rects instead of
+ * one per cell.
+ */
+export function spriteRuns(sprite: Sprite): { x: number; y: number; w: number; colour: string }[] {
+	const runs: { x: number; y: number; w: number; colour: string }[] = [];
+	for (let y = 0; y < sprite.size; y++) {
+		let x = 0;
+		while (x < sprite.size) {
+			const v = sprite.cells[y * sprite.size + x]!;
+			let end = x + 1;
+			while (end < sprite.size && sprite.cells[y * sprite.size + end] === v) end++;
+			const colour = sprite.colours[v];
+			if (colour) runs.push({ x, y, w: end - x, colour });
+			x = end;
+		}
+	}
+	return runs;
+}

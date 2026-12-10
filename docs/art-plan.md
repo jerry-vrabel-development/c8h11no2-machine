@@ -38,6 +38,35 @@ most expensive way to find out whether the game is fun.
   thousands of matches and find broken cards before humans do. The same engine later
   powers the in-app v1.5 game, so nothing is throwaway.
 
+### Phase 0 as built (2026-12-10)
+
+The prototype art is live in the app: open **creature lab** from the machine's footer
+(`/creatures`) to see every creature in every edition.
+
+- **Drawn in code, from data.** Each creature in `src/lib/creatures/creatures.ts` names a
+  `form` (flake, crystal, puff, zigzag, bubble, buckyball, star, flame, molecule,
+  receptor) and a hand-picked palette. `src/lib/art/sprite.ts` draws it on a 32×32 grid
+  with top-left lighting, a shadow edge, an outline and eyes. Same creature, same picture,
+  every time. Tested: every creature distinct, within 12 colours, Shiny is a palette swap.
+- **Editions on the card:** First Edition gets a stamp; Shiny swaps to the creature's
+  alternate palette from the card bible; Holo and Gold paint a rainbow foil or gold leaf
+  on the creature's own pixels, and Gold adds a gilded frame. Every edition is also named
+  in text.
+- Pixel art was chosen because `visual-style.md` specifies it; this can change.
+
+**Adding your own art (or an artist's) for one creature:**
+
+1. Save a PNG with a transparent background, 32×32 pixels (or 64×64, 96×96 … any
+   multiple, so pixels stay square), named after the id in lower case: `c-01.png`.
+2. Put it in `static/art/`.
+3. In `src/lib/creatures/creatures.ts`, change that creature's `art: null` to
+   `art: 'c-01.png'`.
+4. `npm run dev` and open `/creatures`. Your piece replaces the drawn one everywhere;
+   Holo and Gold are masked to your image's shape, and Shiny becomes a hue shift until
+   the piece has its own alternate palette.
+
+Painted, non-pixel pieces work the same way; use a larger square PNG.
+
 ### Phase 1 — Print-and-play release
 
 - Sell a PDF on itch.io, Etsy and Gumroad (no inventory, no shipping).
