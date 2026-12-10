@@ -96,3 +96,25 @@ test.describe('with reduced motion', () => {
 		expect(looping).toBe(0);
 	});
 });
+
+test('the PULL button stays put from click to reveal', async ({ page }) => {
+	await page.goto('./');
+	await ready(page);
+	const button = page.getByRole('button', { name: 'PULL' });
+	const top = async () => (await button.boundingBox())!.y;
+	const home = await top();
+
+	// Real anticipation timing (not skipped), so the cleared stage is caught mid-pull.
+	for (let i = 0; i < 4; i++) {
+		await ready(page);
+		await button.click();
+		expect(await top(), `pull ${i + 1}: during anticipation`).toBe(home);
+		await expect(page.locator('.pulled-card article')).toBeVisible({ timeout: 10_000 });
+		expect(await top(), `pull ${i + 1}: at the reveal`).toBe(home);
+		// The card fits its reserved space.
+		const card = (await page.locator('.pulled-card article').boundingBox())!;
+		expect(card.y + card.height).toBeLessThanOrEqual(home);
+	}
+	await ready(page);
+	expect(await top()).toBe(home);
+});

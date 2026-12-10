@@ -2,6 +2,12 @@
 
 All notable changes to this project. Dates are when the change reached `main`.
 
+## Unreleased
+
+### Fixed
+
+- The PULL button no longer jumps when a pull starts or a card arrives: the reveal has a fixed space sized for the tallest card, and the stage is anchored to the top. An e2e test checks the button stays put through four pulls.
+
 ## 0.3.0 — 2026-12-10
 
 The v0.3 loop: pull → creature card → saved → collection. Every v0.3 roadmap item except the pull stockpile (#16), which waits on the pull-economy decision (#1).
