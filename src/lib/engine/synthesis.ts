@@ -127,6 +127,13 @@ export const RECIPES: readonly Recipe[] = [
 	fromAtoms('nh3', 'Ammonia', 'NH3', 'Made by the million tonnes for fertiliser.'),
 	fromAtoms('co2', 'Carbon dioxide', 'CO2', 'What you breathe out, and what plants breathe in.'),
 	fromAtoms(
+		'n2o',
+		'Nitrous oxide',
+		'N2O',
+		'Laughing gas. Dentists use it, and it really can make you giggle.'
+	),
+	fromAtoms('o3', 'Ozone', 'O3', 'Three oxygens. High up, it blocks the sunlight that burns.'),
+	fromAtoms(
 		'h2o2',
 		'Hydrogen peroxide',
 		'H2O2',

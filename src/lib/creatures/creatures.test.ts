@@ -8,7 +8,8 @@ import {
 	type EngineState
 } from '../engine/engine.ts';
 import { seededRng } from '../engine/rng.ts';
-import { CREATURES, creatureById } from './creatures.ts';
+import { CREATURES, catalogFor, creatureById, creatureUnlockedBy } from './creatures.ts';
+import { RECIPES, recipeById } from '../engine/synthesis.ts';
 
 const HEX = /^#[0-9a-f]{6}$/;
 const PREFIX: Record<string, string> = { carbon: 'C', hydrogen: 'H', nitrogen: 'N', oxygen: 'O' };
@@ -71,8 +72,35 @@ describe('creature data', () => {
 	});
 });
 
+describe('creatures unlocked by synthesis', () => {
+	const locked = CREATURES.filter((c) => c.unlockedBy);
+
+	it('each name a real recipe, one creature per recipe', () => {
+		for (const c of locked) expect(() => recipeById(c.unlockedBy!), c.id).not.toThrow();
+		expect(new Set(locked.map((c) => c.unlockedBy)).size).toBe(locked.length);
+		for (const r of RECIPES) {
+			const c = creatureUnlockedBy(r.id);
+			if (c) expect(c.unlockedBy).toBe(r.id);
+		}
+	});
+
+	it('stay out of pulls until their compound is made', () => {
+		const before = catalogFor({}).map((c) => c.id);
+		for (const c of locked) expect(before, c.id).not.toContain(c.id);
+		expect(catalogFor({ h2o: 1 }).map((c) => c.id)).toContain('H-03');
+		expect(catalogFor(Object.fromEntries(locked.map((c) => [c.unlockedBy!, 1])))).toEqual(
+			CREATURES
+		);
+	});
+
+	it('are never Mythic or Legendary: synthesis can’t buy the top tiers', () => {
+		for (const c of locked) expect(['legendary', 'mythic'], c.id).not.toContain(c.tier);
+	});
+});
+
 describe('the real catalog in the engine', () => {
-	it('can serve every pull: a creature in every tier', () => {
+	it('can serve every pull: a creature in every tier, before and after unlocks', () => {
+		expect(() => assertCatalog(catalogFor({}))).not.toThrow();
 		expect(() => assertCatalog(CREATURES)).not.toThrow();
 	});
 
@@ -83,13 +111,22 @@ describe('the real catalog in the engine', () => {
 		expect([...odds.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
 	});
 
-	it('weights creatures in a tier by family: the Rares go 8 : 11 : 2', () => {
-		const odds = creatureOdds(CREATURES);
+	it('weights creatures in a tier by family: before unlocks, the Rares go 8 : 11 : 2', () => {
+		const odds = creatureOdds(catalogFor({}));
 		expect(odds.get('C-03')).toBeCloseTo(0.1 * (8 / 21), 12);
 		expect(odds.get('H-02')).toBeCloseTo(0.1 * (11 / 21), 12);
 		expect(odds.get('O-02')).toBeCloseTo(0.1 * (2 / 21), 12);
-		// Bolt Mite is the only Uncommon so far: every Uncommon pull.
+		// Bolt Mite is the only Uncommon until synthesis unlocks more: every Uncommon pull.
 		expect(odds.get('N-01')).toBeCloseTo(0.25, 12);
+	});
+
+	it('shares a tier with unlocked creatures, leaving every tier’s rate as published', () => {
+		const odds = creatureOdds(catalogFor({ o3: 1 }));
+		// Ozone Wisp (Oxygen, 2) joins the Rares: 8 : 11 : 2 : 2.
+		expect(odds.get('O-04')).toBeCloseTo(0.1 * (2 / 23), 12);
+		expect(odds.get('C-03')).toBeCloseTo(0.1 * (8 / 23), 12);
+		const rare = ['C-03', 'H-02', 'O-02', 'O-04'].reduce((n, id) => n + (odds.get(id) ?? 0), 0);
+		expect(rare).toBeCloseTo(0.1, 12);
 	});
 
 	it('lands on each creature at its published odds over 200,000 seeded pulls', () => {

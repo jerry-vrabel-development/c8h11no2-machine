@@ -340,6 +340,190 @@ const FORMS: Record<SpriteForm, Form> = {
 		g.set(cx + 2, 8, Px.eye);
 	},
 
+	/** Swamp Bubble: a lumpy methane bubble rising out of a mud patch, half asleep. */
+	swamp(g) {
+		const cx = 16;
+		// The mud it rises from.
+		g.fill((x, y) => ((x - cx) / 13) ** 2 + ((y - 27.5) / 3) ** 2 <= 1, Px.accent2);
+		// A lumpy body: one big bubble with smaller ones fused on.
+		g.fill(
+			(x, y) =>
+				inCircle(cx, 15, 9)(x, y) || inCircle(9, 20, 4.5)(x, y) || inCircle(23, 19, 4)(x, y),
+			Px.body
+		);
+		shadeBody(g, 1);
+		g.recolour(Px.body, inCircle(cx - 4, 10, 2.4), Px.light);
+		outline(g);
+		// Little bubbles escaping upward.
+		g.disc(26, 6, 1.3, Px.light);
+		g.set(29, 3, Px.light);
+		g.set(6, 6, Px.light);
+		// Sleepy eyes: flat lids.
+		for (const ex of [12, 18]) {
+			g.set(ex, 15, Px.eye);
+			g.set(ex + 1, 15, Px.eye);
+		}
+		g.set(15, 19, Px.eye);
+		g.set(16, 19, Px.eye);
+	},
+
+	/** Dewdrop: a clear water droplet with two tiny hydrogen arms. */
+	drop(g) {
+		const cx = 16;
+		g.fill(
+			(x, y) =>
+				inCircle(cx, 20, 8.5)(x, y) ||
+				(y >= 5 && y < 20 && Math.abs(x - cx) <= ((y - 4) / 16) * 8.6),
+			Px.body
+		);
+		shadeBody(g, 2);
+		g.recolour(
+			Px.body,
+			(x, y) => inCircle(cx, 20, 7.5)(x, y) && !inCircle(cx + 1.3, 21.3, 7)(x, y),
+			Px.light
+		);
+		g.disc(cx - 4, 16, 1.1, Px.accent);
+		// The two hydrogens: little round hands.
+		g.line(8, 21, 5, 18, Px.outline);
+		g.line(24, 21, 27, 18, Px.outline);
+		outline(g);
+		g.disc(4.5, 17.5, 1.6, Px.accent2);
+		g.disc(27.5, 17.5, 1.6, Px.accent2);
+		eyes(g, 12, 20, 6);
+	},
+
+	/** Whiff: a pale ammonia cloud, three hydrogen wisps, a pinched nose. */
+	cloud(g) {
+		g.fill(
+			(x, y) =>
+				inCircle(10, 18, 6)(x, y) ||
+				inCircle(17, 14, 7.5)(x, y) ||
+				inCircle(23, 18, 5.5)(x, y) ||
+				(y >= 18 && y <= 23.5 && x >= 6 && x <= 27),
+			Px.body
+		);
+		shadeBody(g, 1);
+		g.recolour(Px.body, inCircle(14, 10, 2.8), Px.light);
+		outline(g);
+		// Three wisps trailing below: the hydrogens.
+		for (const wx of [10, 16, 22]) {
+			g.set(wx, 26, Px.accent);
+			g.set(wx + 1, 27, Px.accent);
+			g.set(wx, 28, Px.accent);
+		}
+		eyes(g, 12, 15, 7);
+		// Pinched nose.
+		g.set(15, 19, Px.shade);
+		g.set(17, 19, Px.shade);
+		g.set(16, 20, Px.shade);
+	},
+
+	/** Giggle Gas: a lilac puff with a huge grin and swirls of laughter. */
+	grin(g) {
+		const cx = 16;
+		g.fill((x, y) => ((x - cx) / 11) ** 2 + ((y - 16) / 9.5) ** 2 <= 1, Px.body);
+		shadeBody(g, 2);
+		g.recolour(Px.body, inCircle(cx - 5, 10, 2.5), Px.light);
+		outline(g);
+		// The grin: a wide curved mouth with teeth.
+		g.fill((x, y) => y >= 18 && ((x - cx) / 6.5) ** 2 + ((y - 18) / 4.2) ** 2 <= 1, Px.eye);
+		g.line(11, 18, 21, 18, Px.accent);
+		// Laughing eyes: little arcs.
+		for (const ex of [11, 19]) {
+			g.set(ex, 14, Px.eye);
+			g.set(ex + 1, 13, Px.eye);
+			g.set(ex + 2, 14, Px.eye);
+		}
+		// Swirls of laughter.
+		sparkle(g, 3, 6, Px.accent2);
+		sparkle(g, 28, 4, Px.accent2);
+		g.set(29, 27, Px.accent2);
+	},
+
+	/** Fizzwick: a foamy blob of peroxide, bubbling and hissing at the edges. */
+	foam(g) {
+		const cx = 16;
+		g.fill(
+			(x, y) =>
+				inCircle(cx, 18, 9)(x, y) ||
+				[
+					[8, 12, 3.4],
+					[14, 8.5, 3.6],
+					[21, 9.5, 3.4],
+					[25, 15, 3]
+				].some(([bx, by, r]) => inCircle(bx!, by!, r!)(x, y)),
+			Px.body
+		);
+		shadeBody(g, 1);
+		// Bubbles inside the foam.
+		for (const [x, y] of [
+			[10, 21],
+			[21, 22],
+			[17, 25],
+			[23, 18]
+		] as const) {
+			g.set(x, y, Px.light);
+			g.set(x + 1, y, Px.shade);
+		}
+		outline(g);
+		// Escaping fizz.
+		for (const [x, y] of [
+			[5, 6],
+			[27, 5],
+			[29, 10],
+			[3, 17]
+		] as const)
+			g.set(x, y, Px.accent);
+		sparkle(g, 18, 3, Px.accent);
+		eyes(g, 12, 16, 6);
+	},
+
+	/** Ozone Wisp: three blue oxygen orbs in a bent triangle, bonded, drifting high. */
+	ozone(g) {
+		const orbs = [
+			[16, 9.5, 5.4],
+			[8, 21, 5.2],
+			[24, 21, 5.2]
+		] as const;
+		// Bonds first, then the orbs over them.
+		g.line(14, 11, 9, 19, Px.body);
+		g.line(15, 11, 10, 19, Px.body);
+		g.line(18, 11, 23, 19, Px.body);
+		g.line(17, 11, 22, 19, Px.body);
+		for (const [x, y, r] of orbs) g.fill(inCircle(x, y, r), Px.body);
+		shadeBody(g, 1);
+		for (const [x, y] of orbs) g.disc(x - 2, y - 2, 1, Px.light);
+		outline(g);
+		eyes(g, 13, 9, 4);
+		sparkle(g, 28, 5, Px.accent);
+		g.set(4, 6, Px.accent);
+		g.set(16, 28, Px.accent2);
+	},
+
+	/** Sapling Spirit: a sunlit leaf creature breathing out little oxygen bubbles. */
+	leaf(g) {
+		const cx = 15;
+		// The stem.
+		g.line(cx, 24, cx - 1, 30, Px.accent2);
+		g.line(cx + 1, 24, cx, 30, Px.accent2);
+		// A pointed leaf: two arcs meeting at the tip and the base.
+		g.fill((x, y) => inCircle(cx + 6, 15.5, 12)(x, y) && inCircle(cx - 6, 15.5, 12)(x, y), Px.body);
+		shadeBody(g, 2);
+		// The midrib and veins.
+		g.line(cx, 5, cx, 24, Px.light);
+		for (const y of [10, 15, 20]) {
+			g.line(cx - 1, y + 1, cx - 4, y - 1, Px.light);
+			g.line(cx + 1, y + 1, cx + 4, y - 1, Px.light);
+		}
+		outline(g);
+		eyes(g, 11, 13, 7);
+		// Sunlight and the oxygen it breathes out.
+		sparkle(g, 4, 4, Px.accent);
+		g.disc(26, 10, 1.6, Px.accent);
+		g.disc(28, 5, 1.1, Px.accent);
+		g.set(25, 15, Px.accent);
+	},
+
 	/** Protonpuff: a soft dithered puffball with the proton glowing at its centre. */
 	puff(g) {
 		const cx = 16;

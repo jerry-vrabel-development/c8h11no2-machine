@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { loadGame, openGameDb, saveSynthesis, type GameDb } from '#lib/store/db.ts';
+	import { creatureById, creatureUnlockedBy } from '#lib/creatures/creatures.ts';
 	import {
 		ATOM_KINDS,
 		RECIPES,
@@ -98,6 +99,11 @@
 						? `New: ${recipe.name}, ${subscript(recipe.formula)}.`
 						: `Made another ${recipe.name}.`;
 				}
+				if (result.status === 'made') {
+					for (const id of result.unlocked) {
+						news += ` New creature: ${creatureById(id).name} joins the machine, and its first card is in your collection.`;
+					}
+				}
 			}
 		} catch (error) {
 			console.error(error);
@@ -166,6 +172,7 @@
 				{#each known as recipe (recipe.id)}
 					{@const made = isMade(recipe.id)}
 					{@const ready = canMake(lab, recipe)}
+					{@const creature = creatureUnlockedBy(recipe.id)}
 					<li class="recipe" class:made>
 						<div class="recipe-head">
 							<div class="title">
@@ -191,6 +198,11 @@
 						</p>
 						{#if made}
 							<p class="fact">{recipe.fact}</p>
+						{/if}
+						{#if creature}
+							<p class="unlock">
+								{made ? `Unlocked ${creature.name}` : 'Making this unlocks a creature'}
+							</p>
 						{/if}
 						<p class="held">
 							have {lab.stock[recipe.id] ?? 0}{#if !ready}<span class="why" id="why-{recipe.id}">
@@ -356,6 +368,15 @@
 		font-size: 12px;
 		line-height: 1.5;
 		color: var(--text);
+	}
+	.unlock {
+		font-size: 11px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-bright);
+	}
+	.unlock::before {
+		content: '✦ ';
 	}
 	.label,
 	.why {
