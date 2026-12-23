@@ -19,7 +19,14 @@ export type SpriteForm =
 	| 'star'
 	| 'flame'
 	| 'molecule'
-	| 'receptor';
+	| 'receptor'
+	| 'swamp'
+	| 'drop'
+	| 'cloud'
+	| 'grin'
+	| 'foam'
+	| 'ozone'
+	| 'leaf';
 
 /** Small looping idle animation (visual-style.md: every creature has one). */
 export type Idle =
@@ -65,6 +72,11 @@ export interface Creature {
 	readonly art: string | null;
 	/** True while the bible entry itself is still a placeholder. */
 	readonly placeholder: boolean;
+	/**
+	 * A recipe id from synthesis. The creature only joins your pulls once you've
+	 * made that compound, and making it the first time gives you its card.
+	 */
+	readonly unlockedBy?: string;
 }
 
 export const CREATURES: readonly Creature[] = [
@@ -162,6 +174,40 @@ export const CREATURES: readonly Creature[] = [
 		placeholder: false
 	},
 	{
+		id: 'C-04',
+		name: 'Swamp Bubble',
+		family: 'carbon',
+		tier: 'common',
+		visual:
+			'A lumpy green bubble rising out of a patch of mud, with a sleepy face and smaller bubbles escaping above it.',
+		flavor: "I'm what the marsh breathes out. Don't light a match.",
+		lore: 'Methane (CH₄) bubbles up from wetlands, where microbes break down plants without oxygen. Unlocked by making methane.',
+		form: 'swamp',
+		idle: 'bob',
+		palette: {
+			outline: '#16240f',
+			shade: '#4f7a2c',
+			body: '#8cbf4a',
+			light: '#d4f29a',
+			accent: '#ffffff',
+			accent2: '#5a3e22',
+			eye: '#101a0a'
+		},
+		// "will-o-the-wisp violet"
+		shiny: {
+			outline: '#2b1030',
+			shade: '#8a3a8f',
+			body: '#d070c8',
+			light: '#ffd0f6',
+			accent: '#ffffff',
+			accent2: '#3a2a4a',
+			eye: '#1c0820'
+		},
+		art: null,
+		placeholder: false,
+		unlockedBy: 'ch4'
+	},
+	{
 		id: 'H-01',
 		name: 'Protonpuff',
 		family: 'hydrogen',
@@ -226,6 +272,39 @@ export const CREATURES: readonly Creature[] = [
 		placeholder: false
 	},
 	{
+		id: 'H-03',
+		name: 'Dewdrop',
+		family: 'hydrogen',
+		tier: 'common',
+		visual: 'A clear water droplet with two tiny round hydrogen hands, wobbling like jelly.',
+		flavor: "Two of us and one oxygen, and suddenly there's an ocean.",
+		lore: 'Water is two hydrogen atoms bonded to one oxygen. Unlocked by making water.',
+		form: 'drop',
+		idle: 'ripple',
+		palette: {
+			outline: '#0a2238',
+			shade: '#2d78b8',
+			body: '#62b4ee',
+			light: '#cdeeff',
+			accent: '#ffffff',
+			accent2: '#e8f6ff',
+			eye: '#06182a'
+		},
+		// "honey drop"
+		shiny: {
+			outline: '#2a1f05',
+			shade: '#b88a1e',
+			body: '#f0c548',
+			light: '#fff0b8',
+			accent: '#ffffff',
+			accent2: '#fff8dc',
+			eye: '#1c1404'
+		},
+		art: null,
+		placeholder: false,
+		unlockedBy: 'h2o'
+	},
+	{
 		id: 'N-01',
 		name: 'Bolt Mite',
 		family: 'nitrogen',
@@ -254,6 +333,71 @@ export const CREATURES: readonly Creature[] = [
 		},
 		art: null,
 		placeholder: false
+	},
+	{
+		id: 'N-02',
+		name: 'Whiff',
+		family: 'nitrogen',
+		tier: 'uncommon',
+		visual: 'A pale, puffy cloud with a pinched nose and three little wisps trailing below it.',
+		flavor: 'Smells awful. Feeds the world.',
+		lore: 'Ammonia (NH₃) is made by the million tonnes for fertiliser, and much of the nitrogen in the food you eat passed through a factory that makes it. Unlocked by making ammonia.',
+		form: 'cloud',
+		idle: 'bob',
+		palette: {
+			outline: '#1e2a2e',
+			shade: '#7f969c',
+			body: '#c4d6da',
+			light: '#f2fbfc',
+			accent: '#b6e05a',
+			eye: '#141c1f'
+		},
+		// "old-parchment cloud"
+		shiny: {
+			outline: '#2e2210',
+			shade: '#a07a3a',
+			body: '#e0bc78',
+			light: '#fff0cc',
+			accent: '#7ad0ff',
+			eye: '#1f170a'
+		},
+		art: null,
+		placeholder: false,
+		unlockedBy: 'nh3'
+	},
+	{
+		id: 'N-03',
+		name: 'Giggle Gas',
+		family: 'nitrogen',
+		tier: 'uncommon',
+		visual:
+			'A round lilac puff with a huge toothy grin and laughing eyes, little swirls of laughter around it.',
+		flavor: "The dentist's favourite joke.",
+		lore: 'Nitrous oxide (N₂O), laughing gas, has been used to dull pain since the 1840s. Unlocked by making nitrous oxide.',
+		form: 'grin',
+		idle: 'bob',
+		palette: {
+			outline: '#24123a',
+			shade: '#7a52b8',
+			body: '#b896f0',
+			light: '#ece0ff',
+			accent: '#ffffff',
+			accent2: '#ff9ad6',
+			eye: '#170a26'
+		},
+		// "mint giggle"
+		shiny: {
+			outline: '#0e2a1c',
+			shade: '#2f9a63',
+			body: '#6edc9e',
+			light: '#d4ffe8',
+			accent: '#ffffff',
+			accent2: '#ffe066',
+			eye: '#081a10'
+		},
+		art: null,
+		placeholder: false,
+		unlockedBy: 'n2o'
 	},
 	{
 		id: 'O-01',
@@ -317,6 +461,104 @@ export const CREATURES: readonly Creature[] = [
 		},
 		art: null,
 		placeholder: false
+	},
+	{
+		id: 'O-03',
+		name: 'Fizzwick',
+		family: 'oxygen',
+		tier: 'uncommon',
+		visual: 'A white foamy blob that hisses and bubbles at the edges, fizz popping off around it.',
+		flavor: "One oxygen too many, and I can't sit still.",
+		lore: 'Hydrogen peroxide (H₂O₂) breaks down into water and oxygen, which is the fizz you see on a cut. Unlocked by making hydrogen peroxide.',
+		form: 'foam',
+		idle: 'flicker',
+		palette: {
+			outline: '#23303a',
+			shade: '#9db2c0',
+			body: '#e2edf4',
+			light: '#ffffff',
+			accent: '#8fd3ff',
+			eye: '#141c22'
+		},
+		// "orange soda"
+		shiny: {
+			outline: '#3a1a10',
+			shade: '#c0623a',
+			body: '#f4a072',
+			light: '#ffe2cc',
+			accent: '#ffd84a',
+			eye: '#24100a'
+		},
+		art: null,
+		placeholder: false,
+		unlockedBy: 'h2o2'
+	},
+	{
+		id: 'O-04',
+		name: 'Ozone Wisp',
+		family: 'oxygen',
+		tier: 'rare',
+		visual: 'Three blue orbs joined in a bent triangle, drifting high and calm.',
+		flavor: 'I hold the sunburn back, way up there.',
+		lore: "Ozone (O₃) high in the atmosphere absorbs most of the Sun's UV-B light. Unlocked by making ozone.",
+		form: 'ozone',
+		idle: 'sway',
+		palette: {
+			outline: '#0c1a40',
+			shade: '#2f56b0',
+			body: '#5f8cf0',
+			light: '#c8d8ff',
+			accent: '#ffffff',
+			accent2: '#9ad8ff',
+			eye: '#08122c'
+		},
+		// "sunset pink"
+		shiny: {
+			outline: '#3a0c1e',
+			shade: '#b03060',
+			body: '#f06a96',
+			light: '#ffd0e0',
+			accent: '#ffffff',
+			accent2: '#ffb0c8',
+			eye: '#260814'
+		},
+		art: null,
+		placeholder: false,
+		unlockedBy: 'o3'
+	},
+	{
+		id: 'O-05',
+		name: 'Sapling Spirit',
+		family: 'oxygen',
+		tier: 'epic',
+		visual:
+			'A pointed green leaf with a face, glowing in sunlight and breathing out tiny oxygen bubbles.',
+		flavor: 'Sunlight in, sugar made, oxygen out.',
+		lore: 'Photosynthesis turns carbon dioxide and water into glucose and gives off oxygen: where nearly all the oxygen you breathe comes from. Unlocked by making glucose.',
+		form: 'leaf',
+		idle: 'sway',
+		palette: {
+			outline: '#0f2a12',
+			shade: '#2f8a3a',
+			body: '#5fc864',
+			light: '#c8f6b0',
+			accent: '#ffe27a',
+			accent2: '#7a5a2a',
+			eye: '#0a1c0c'
+		},
+		// "autumn leaf"
+		shiny: {
+			outline: '#3a1a06',
+			shade: '#c0601a',
+			body: '#f09a3a',
+			light: '#ffe0a8',
+			accent: '#fff4a0',
+			accent2: '#5a3a1a',
+			eye: '#241004'
+		},
+		art: null,
+		placeholder: false,
+		unlockedBy: 'glucose'
 	},
 	{
 		id: 'L-01',
@@ -475,6 +717,16 @@ export const CREATURES: readonly Creature[] = [
 		placeholder: false
 	}
 ];
+
+/** The creatures a player's pulls can give: everyone, minus those still locked. */
+export function catalogFor(made: Readonly<Record<string, number>>): readonly Creature[] {
+	return CREATURES.filter((c) => !c.unlockedBy || (made[c.unlockedBy] ?? 0) > 0);
+}
+
+/** The creature that making `recipeId` unlocks, if any. */
+export function creatureUnlockedBy(recipeId: string): Creature | null {
+	return CREATURES.find((c) => c.unlockedBy === recipeId) ?? null;
+}
 
 export function creatureById(id: string): Creature {
 	const creature = CREATURES.find((c) => c.id === id);

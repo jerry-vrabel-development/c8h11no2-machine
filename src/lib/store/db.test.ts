@@ -298,6 +298,30 @@ describe('the lab', () => {
 		expect((await saveSynthesis(db, 'h2o')).status).toBe('cannot');
 	});
 
+	it('gives the unlocked creature’s card the first time only, in the same save', async () => {
+		const { db } = await freshDb();
+		const lab: LabState = { ...emptyLab, atoms: { C: 0, H: 4, N: 0, O: 2 }, known: ['h2o'] };
+		const engine = { ...initialEngineState, pullCount: 12 };
+		await db.put('profile', { createdAt: 1, engine, lab }, 'me');
+
+		const first = await saveSynthesis(db, 'h2o', 5_000);
+		expect(first.status === 'made' && first.unlocked).toEqual(['H-03']);
+		expect(await loadCollection(db)).toEqual([
+			{
+				key: 'H-03:standard',
+				creatureId: 'H-03',
+				edition: 'standard',
+				count: 1,
+				firstPullNumber: 12,
+				firstAt: 5_000
+			}
+		]);
+
+		const second = await saveSynthesis(db, 'h2o');
+		expect(second.status === 'made' && second.unlocked).toEqual([]);
+		expect((await loadCollection(db))[0]?.count).toBe(1);
+	});
+
 	it('has nothing to make before the first pull', async () => {
 		const { db } = await freshDb();
 		expect(await saveSynthesis(db, 'h2')).toEqual({ status: 'no-game' });
