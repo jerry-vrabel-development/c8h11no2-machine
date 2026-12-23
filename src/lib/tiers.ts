@@ -121,3 +121,13 @@ export const EDITION_LABEL: Readonly<Record<Edition, string>> = {
 	shiny: 'Shiny',
 	gold: 'Gold'
 };
+
+/**
+ * How long a pull's anticipation lasts, in seconds: 70% short (0.3–0.6s), 30%
+ * long (0.6–1.5s), as validated in the v0.1 audio spike. The sound and the
+ * chamber's build-up both use this one number. Cosmetic, so Math.random is fine.
+ */
+export function pickAnticipationSeconds(random: () => number = Math.random): number {
+	const between = (min: number, max: number) => min + random() * (max - min);
+	return random() < 0.7 ? between(0.3, 0.6) : between(0.6, 1.5);
+}
