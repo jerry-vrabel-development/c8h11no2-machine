@@ -116,11 +116,11 @@ test('the PULL button stays put from click to reveal', async ({ page }) => {
 		expect(await top(), `pull ${i + 1}: during anticipation`).toBe(home);
 		await expect(page.locator('.pulled-card article')).toBeVisible({ timeout: 10_000 });
 		expect(await top(), `pull ${i + 1}: at the reveal`).toBe(home);
-		// The card fits its reserved space.
-		const cardBottom = await page
-			.locator('.pulled-card article')
-			.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
-		expect(cardBottom).toBeLessThanOrEqual(home);
+		// The card lands inside the chamber (beside the lever, not above it).
+		const chamber = (await page.locator('.chamber').boundingBox())!;
+		const card = (await page.locator('.pulled-card article').boundingBox())!;
+		expect(card.y).toBeGreaterThanOrEqual(chamber.y);
+		expect(card.y + card.height).toBeLessThanOrEqual(chamber.y + chamber.height);
 	}
 	await ready(page);
 	expect(await top()).toBe(home);
@@ -248,4 +248,43 @@ test('a mouse drag pulls exactly once', async ({ page }) => {
 	await ready(page);
 	await page.getByRole('button', { name: /DBG/ }).click();
 	await expect(page.locator('.stats')).toContainText(/pulls\s*1\b/);
+});
+
+test.describe('one screen', () => {
+	test.use({ viewport: { width: 360, height: 740 } });
+
+	test('the machine fits a small phone with no scrolling, and the card lands in the chamber', async ({
+		page
+	}) => {
+		await page.goto('./');
+		await ready(page);
+		const noScroll = () =>
+			page.evaluate(() => ({
+				down: document.documentElement.scrollHeight <= window.innerHeight,
+				across: document.documentElement.scrollWidth <= window.innerWidth
+			}));
+		expect(await noScroll()).toEqual({ down: true, across: true });
+
+		await skipAnticipation(page);
+		await pullTimes(page, 2);
+		expect(await noScroll()).toEqual({ down: true, across: true });
+
+		const chamber = (await page.locator('.chamber').boundingBox())!;
+		const card = (await page.locator('.pulled-card article').boundingBox())!;
+		expect(card.y).toBeGreaterThanOrEqual(chamber.y);
+		expect(card.y + card.height).toBeLessThanOrEqual(chamber.y + chamber.height);
+		// The lever is fully on screen, beside the chamber.
+		const lever = (await page.getByRole('button', { name: 'PULL' }).boundingBox())!;
+		expect(lever.x).toBeGreaterThanOrEqual(chamber.x + chamber.width);
+		expect(lever.y + lever.height).toBeLessThanOrEqual(740);
+	});
+
+	test('the build-up plays in the chamber, then the drop reveals', async ({ page }) => {
+		await page.goto('./');
+		await ready(page);
+		await page.getByRole('button', { name: 'PULL' }).click();
+		await expect(page.locator('.chamber')).toHaveClass(/phase-charging/);
+		await expect(page.locator('.chamber')).toHaveClass(/phase-reveal/, { timeout: 5_000 });
+		await expect(page.locator('.pulled-card article')).toBeVisible();
+	});
 });
