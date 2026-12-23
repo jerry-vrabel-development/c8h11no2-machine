@@ -4,6 +4,7 @@
 // can be unit-tested and reused by the v1.5 card game. Rules: GDD §2–4.
 
 import { randomInt, type Rng } from './rng.ts';
+import { atomsForPull, type Atoms } from './synthesis.ts';
 
 export type Tier = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic';
 export type Family = 'carbon' | 'hydrogen' | 'nitrogen' | 'oxygen' | 'dopamine';
@@ -184,6 +185,8 @@ export interface PullResult {
 	readonly reservoirReward: boolean;
 	/** Molecules this pull awarded. */
 	readonly molecules: number;
+	/** Atoms this pull gave for synthesis: the creature's family atom, more for rarer tiers. */
+	readonly atoms: Atoms;
 	/** The number of the reservoir this pull filled (1 for the first), or null. */
 	readonly filledReservoir: number | null;
 	readonly rolls: readonly RollRecord[];
@@ -347,6 +350,7 @@ export function pull(
 			pity,
 			reservoirReward,
 			molecules,
+			atoms: atomsForPull(family, tier),
 			filledReservoir,
 			rolls
 		},

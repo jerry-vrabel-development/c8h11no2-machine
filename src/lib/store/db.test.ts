@@ -10,14 +10,17 @@ import {
 	loadCollection,
 	loadGame,
 	openGameDb,
+	labFromCards,
 	recentPulls,
 	resetGame,
 	savePull,
 	saveSettings,
+	saveSynthesis,
 	type GameDb,
 	type Migration
 } from './db.ts';
 import { TEST_CATALOG } from '../engine/test-catalog.ts';
+import { DOPAMINE_ATOMS, emptyLab, type LabState } from '../engine/synthesis.ts';
 
 const pull = (state: EngineState, rng: Parameters<typeof enginePull>[1]) =>
 	enginePull(state, rng, TEST_CATALOG);
@@ -56,6 +59,7 @@ describe('a new game', () => {
 		expect(await loadGame(db)).toEqual({
 			status: 'new',
 			engine: initialEngineState,
+			lab: emptyLab,
 			settings: defaultSettings
 		});
 	});
@@ -131,7 +135,7 @@ describe('a damaged save', () => {
 	it('is reported with the reason, and left as it is', async () => {
 		const { db } = await freshDb();
 		const damaged = { ...initialEngineState, molecules: -5 };
-		await db.put('profile', { createdAt: 1, engine: damaged }, 'me');
+		await db.put('profile', { createdAt: 1, engine: damaged, lab: emptyLab }, 'me');
 
 		const loaded = await loadGame(db);
 		expect(loaded.status).toBe('corrupt');
@@ -143,7 +147,7 @@ describe('a damaged save', () => {
 		const { db } = await freshDb();
 		await db.put(
 			'profile',
-			{ createdAt: 1, engine: { pullCount: 3 } as unknown as EngineState },
+			{ createdAt: 1, engine: { pullCount: 3 } as unknown as EngineState, lab: emptyLab },
 			'me'
 		);
 		const loaded = await loadGame(db);
@@ -189,7 +193,7 @@ describe('schema migrations', () => {
 		};
 		const upgraded = await openGameDb({ name, migrations: [...MIGRATIONS, v2] });
 		opened.push(upgraded);
-		expect(upgraded.version).toBe(2);
+		expect(upgraded.version).toBe(MIGRATIONS.length + 1);
 		expect(runs).toBe(1);
 		expect(await loadGame(upgraded)).toMatchObject({ status: 'loaded', engine: state });
 		expect(upgraded.transaction('history').store.indexNames.contains('by-time' as never)).toBe(
@@ -201,6 +205,111 @@ describe('schema migrations', () => {
 		const again = await openGameDb({ name, migrations: [...MIGRATIONS, v2] });
 		opened.push(again);
 		expect(runs).toBe(1);
+	});
+});
+
+describe('schema version 2: synthesis', () => {
+	it('gives an older save the atoms its pulls would have given', async () => {
+		const name = `test-${++counter}`;
+		const v1 = await openGameDb({ name, migrations: MIGRATIONS.slice(0, 1) });
+		const engine = { ...initialEngineState, pullCount: 6 };
+		// A version-1 profile has no lab.
+		await v1.put('profile', { createdAt: 1, engine } as never, 'me');
+		const card = (creatureId: string, count: number) => ({
+			key: `${creatureId}:standard`,
+			creatureId,
+			edition: 'standard' as const,
+			count,
+			firstPullNumber: 1,
+			firstAt: 1
+		});
+		// Graphyte (Carbon Common), Bolt Mite (Nitrogen Uncommon), Dopa Prime (Mythic).
+		await v1.put('cards', card('C-01', 3));
+		await v1.put('cards', card('N-01', 2));
+		await v1.put('cards', card('M-01', 1));
+		v1.close();
+
+		const v2 = await openGameDb({ name });
+		opened.push(v2);
+		const loaded = await loadGame(v2);
+		expect(loaded.status).toBe('loaded');
+		const lab = (loaded as { lab: LabState }).lab;
+		expect(lab.atoms).toEqual({
+			C: 3 + DOPAMINE_ATOMS.C,
+			H: DOPAMINE_ATOMS.H,
+			N: 2 + DOPAMINE_ATOMS.N,
+			O: DOPAMINE_ATOMS.O
+		});
+		expect(lab).toEqual(labFromCards(await loadCollection(v2)));
+		// Recipes it could already make are revealed.
+		expect(lab.known).toContain('h2');
+	});
+
+	it('leaves a database with no game alone', async () => {
+		const name = `test-${++counter}`;
+		(await openGameDb({ name, migrations: MIGRATIONS.slice(0, 1) })).close();
+		const v2 = await openGameDb({ name });
+		opened.push(v2);
+		expect((await loadGame(v2)).status).toBe('new');
+	});
+});
+
+describe('the lab', () => {
+	it('adds each pull’s atoms in the same save', async () => {
+		const { db } = await freshDb();
+		const rng = seededRng(3);
+		let state = initialEngineState;
+		const total = { C: 0, H: 0, N: 0, O: 0 };
+		for (let i = 0; i < 40; i++) {
+			const next = pull(state, rng);
+			await savePull(db, next.result, next.state);
+			for (const atom of ['C', 'H', 'N', 'O'] as const) total[atom] += next.result.atoms[atom];
+			state = next.state;
+		}
+		const loaded = await loadGame(db);
+		expect(loaded.status === 'loaded' && loaded.lab.atoms).toEqual(total);
+	});
+
+	it('adds no atoms for a refused (two-tab) pull', async () => {
+		const { db } = await freshDb();
+		const a = pull(initialEngineState, seededRng(1));
+		const b = pull(initialEngineState, seededRng(2));
+		await savePull(db, a.result, a.state);
+		await savePull(db, b.result, b.state);
+		const loaded = await loadGame(db);
+		expect(loaded.status === 'loaded' && loaded.lab.atoms).toEqual(a.result.atoms);
+	});
+
+	it('makes a compound from the saved atoms, and refuses what it can’t make', async () => {
+		const { db } = await freshDb();
+		const lab: LabState = { ...emptyLab, atoms: { C: 0, H: 2, N: 0, O: 0 }, known: ['h2'] };
+		await db.put('profile', { createdAt: 1, engine: initialEngineState, lab }, 'me');
+
+		const made = await saveSynthesis(db, 'h2');
+		expect(made.status).toBe('made');
+		const loaded = await loadGame(db);
+		expect(loaded.status === 'loaded' && loaded.lab).toMatchObject({
+			atoms: { C: 0, H: 0, N: 0, O: 0 },
+			stock: { h2: 1 },
+			made: { h2: 1 }
+		});
+		// The atoms are spent: a second tab trying the same thing is refused.
+		expect((await saveSynthesis(db, 'h2')).status).toBe('cannot');
+		expect((await saveSynthesis(db, 'h2o')).status).toBe('cannot');
+	});
+
+	it('has nothing to make before the first pull', async () => {
+		const { db } = await freshDb();
+		expect(await saveSynthesis(db, 'h2')).toEqual({ status: 'no-game' });
+	});
+
+	it('reports a damaged lab, and leaves it as it is', async () => {
+		const { db } = await freshDb();
+		const lab = { ...emptyLab, atoms: { C: -1, H: 0, N: 0, O: 0 } };
+		await db.put('profile', { createdAt: 1, engine: initialEngineState, lab }, 'me');
+		const loaded = await loadGame(db);
+		expect(loaded.status === 'corrupt' && loaded.reason).toMatch(/atoms\.C/);
+		expect((await db.get('profile', 'me'))?.lab).toEqual(lab);
 	});
 });
 
@@ -260,5 +369,16 @@ describe('addToCard', () => {
 		});
 		const second = addToCard(first, { creatureId: 'C-01', edition: 'holo', pullNumber: 9 }, 6);
 		expect(second).toEqual({ ...first, count: 2 });
+	});
+});
+
+describe('a lab saved before a recipe was revealed', () => {
+	it('can still make what it can afford', async () => {
+		const name = `test-${++counter}`;
+		const db = await openGameDb({ name });
+		opened.push(db);
+		const lab: LabState = { ...emptyLab, atoms: { C: 0, H: 2, N: 0, O: 0 } };
+		await db.put('profile', { createdAt: 1, engine: initialEngineState, lab }, 'me');
+		expect((await saveSynthesis(db, 'h2')).status).toBe('made');
 	});
 });

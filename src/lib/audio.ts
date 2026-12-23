@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────
 
 import * as Tone from 'tone';
+import { pickAnticipationSeconds } from './tiers.ts';
 
 // ── State ─────────────────────────────────────
 let _ready = false;
@@ -38,10 +39,6 @@ function semisToRatio(semitones: number): number {
 
 function rand(min: number, max: number): number {
 	return min + Math.random() * (max - min);
-}
-
-function anticipationDuration(): number {
-	return Math.random() < 0.7 ? rand(0.3, 0.6) : rand(0.6, 1.5);
 }
 
 /** Schedule a single sine note. Returns array of nodes for cleanup. */
@@ -161,7 +158,7 @@ export function playAnticipationAndDrop(fixedDuration?: number): Promise<void> {
 			return;
 		}
 
-		const duration = fixedDuration ?? anticipationDuration();
+		const duration = fixedDuration ?? pickAnticipationSeconds();
 		const now = Tone.now() + 0.02;
 		const dropT = now + duration;
 

@@ -42,6 +42,7 @@ test('pull → reveal → card → collection, saved across a reload', async ({ 
 		/, (Common|Uncommon|Rare|Epic|Legendary|Mythic) /
 	);
 	expect(await molecules(page)).toBeGreaterThanOrEqual(6);
+	await expect(page.locator('.card-line.atoms')).toHaveText(/^(\+\d+ [CHNO] ?)+ for synthesis$/);
 	expect(
 		(await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations.map((v) => v.id)
 	).toEqual([]);
@@ -116,11 +117,11 @@ test('the PULL button stays put from click to reveal', async ({ page }) => {
 		expect(await top(), `pull ${i + 1}: during anticipation`).toBe(home);
 		await expect(page.locator('.pulled-card article')).toBeVisible({ timeout: 10_000 });
 		expect(await top(), `pull ${i + 1}: at the reveal`).toBe(home);
-		// The card fits its reserved space.
-		const cardBottom = await page
-			.locator('.pulled-card article')
-			.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
-		expect(cardBottom).toBeLessThanOrEqual(home);
+		// The card lands inside the chamber (beside the lever, not above it).
+		const chamber = (await page.locator('.chamber').boundingBox())!;
+		const card = (await page.locator('.pulled-card article').boundingBox())!;
+		expect(card.y).toBeGreaterThanOrEqual(chamber.y);
+		expect(card.y + card.height).toBeLessThanOrEqual(chamber.y + chamber.height);
 	}
 	await ready(page);
 	expect(await top()).toBe(home);
@@ -248,4 +249,121 @@ test('a mouse drag pulls exactly once', async ({ page }) => {
 	await ready(page);
 	await page.getByRole('button', { name: /DBG/ }).click();
 	await expect(page.locator('.stats')).toContainText(/pulls\s*1\b/);
+});
+
+test.describe('one screen', () => {
+	test.use({ viewport: { width: 360, height: 740 } });
+
+	test('the machine fits a small phone with no scrolling, and the card lands in the chamber', async ({
+		page
+	}) => {
+		await page.goto('./');
+		await ready(page);
+		const noScroll = () =>
+			page.evaluate(() => ({
+				down: document.documentElement.scrollHeight <= window.innerHeight,
+				across: document.documentElement.scrollWidth <= window.innerWidth
+			}));
+		expect(await noScroll()).toEqual({ down: true, across: true });
+
+		await skipAnticipation(page);
+		await pullTimes(page, 2);
+		expect(await noScroll()).toEqual({ down: true, across: true });
+
+		const chamber = (await page.locator('.chamber').boundingBox())!;
+		const card = (await page.locator('.pulled-card article').boundingBox())!;
+		expect(card.y).toBeGreaterThanOrEqual(chamber.y);
+		expect(card.y + card.height).toBeLessThanOrEqual(chamber.y + chamber.height);
+		// The lever is fully on screen, beside the chamber.
+		const lever = (await page.getByRole('button', { name: 'PULL' }).boundingBox())!;
+		expect(lever.x).toBeGreaterThanOrEqual(chamber.x + chamber.width);
+		expect(lever.y + lever.height).toBeLessThanOrEqual(740);
+	});
+
+	test('the build-up plays in the chamber, then the drop reveals', async ({ page }) => {
+		await page.goto('./');
+		await ready(page);
+		await page.getByRole('button', { name: 'PULL' }).click();
+		await expect(page.locator('.chamber')).toHaveClass(/phase-charging/);
+		await expect(page.locator('.chamber')).toHaveClass(/phase-reveal/, { timeout: 5_000 });
+		await expect(page.locator('.pulled-card article')).toBeVisible();
+	});
+});
+
+test.describe('synthesis', () => {
+	/** Saves a game with these atoms straight into IndexedDB, as if pulls had given them. */
+	async function seedLab(page: Page, atoms: { C: number; H: number; N: number; O: number }) {
+		await page.goto('./');
+		await ready(page);
+		await page.evaluate(
+			(atoms) =>
+				new Promise<void>((done, fail) => {
+					const open = indexedDB.open('c8h11no2-machine');
+					open.onerror = () => fail(open.error ?? new Error('open failed'));
+					open.onsuccess = () => {
+						const tx = open.result.transaction('profile', 'readwrite');
+						tx.objectStore('profile').put(
+							{
+								createdAt: 1,
+								engine: {
+									pullCount: 40,
+									pityCounter: 40,
+									molecules: 300,
+									reservoirLevel: 300,
+									reservoirsFilled: 0,
+									mythicOwed: false
+								},
+								lab: { atoms, stock: {}, made: {}, known: [] }
+							},
+							'me'
+						);
+						tx.oncomplete = () => {
+							open.result.close();
+							done();
+						};
+						tx.onerror = () => fail(tx.error ?? new Error('save failed'));
+					};
+				}),
+			atoms
+		);
+	}
+
+	test('makes dopamine the body’s way, and keeps it after a reload', async ({ page }) => {
+		await seedLab(page, { C: 9, H: 11, N: 1, O: 4 });
+		await page.goto('./synthesis');
+		await expect(page.getByRole('heading', { name: 'Synthesis' })).toBeVisible();
+
+		// Revealed but unnamed until made.
+		const phe = page.locator('.recipe', { hasText: 'C₉H₁₁NO₂' }).first();
+		await expect(phe).toContainText('Unknown compound');
+		await page.getByRole('button', { name: 'Make C₉H₁₁NO₂' }).click();
+		await expect(page.getByText('New: Phenylalanine, C₉H₁₁NO₂.')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Make C₉H₁₁NO₃' }).click();
+		await expect(page.getByText(/New: Tyrosine/)).toBeVisible();
+		await page.getByRole('button', { name: 'Make C₉H₁₁NO₄' }).click();
+		await expect(page.getByText(/New: L-DOPA/)).toBeVisible();
+		await page.getByRole('button', { name: 'Make C₈H₁₁NO₂' }).click();
+		await expect(page.getByText(/You made one molecule of dopamine/)).toBeVisible();
+
+		// Every atom spent; the oxygen recipes now explain what's missing.
+		await expect(page.locator('.atom-count')).toHaveText(['0', '0', '0', '0']);
+		await expect(page.getByRole('button', { name: 'Make Tyrosine' })).toBeDisabled();
+		await expect(page.getByText('needs Phenylalanine, 1 more O')).toBeVisible();
+		expect(
+			(await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations.map((v) => v.id)
+		).toEqual([]);
+
+		await page.reload();
+		const recipe = (name: string) =>
+			page.locator('.recipe').filter({ has: page.getByText(name, { exact: true }) });
+		await expect(recipe('Dopamine')).toContainText('have 1');
+		await expect(recipe('Carbon dioxide')).toContainText('have 1');
+	});
+
+	test('says so when there are no formulas yet', async ({ page }) => {
+		await page.goto('./synthesis');
+		await expect(page.getByText(/None yet/)).toBeVisible();
+		await expect(page.locator('.atom-count')).toHaveText(['0', '0', '0', '0']);
+	});
 });

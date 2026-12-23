@@ -5,6 +5,7 @@ import {
 	TIERS,
 	anticipationFromSlider,
 	counterAfterTick,
+	pickAnticipationSeconds,
 	settleEndMs,
 	settleTicks,
 	tierByName
@@ -85,5 +86,27 @@ describe('anticipationFromSlider', () => {
 	it('maps 1 to 0.3s and the top of the slider to 1.5s', () => {
 		expect(anticipationFromSlider(1)).toBeCloseTo(0.3);
 		expect(anticipationFromSlider(ANTICIPATION_SLIDER_MAX)).toBeCloseTo(1.5);
+	});
+});
+
+describe('pickAnticipationSeconds', () => {
+	it('is short 70% of the time (0.3–0.6s) and long otherwise (0.6–1.5s)', () => {
+		// First number picks short or long; the second places it in the range.
+		const seq = (...values: number[]) => {
+			let i = 0;
+			return () => values[i++] ?? 0;
+		};
+		expect(pickAnticipationSeconds(seq(0.1, 0))).toBeCloseTo(0.3);
+		expect(pickAnticipationSeconds(seq(0.69, 1))).toBeCloseTo(0.6);
+		expect(pickAnticipationSeconds(seq(0.7, 0))).toBeCloseTo(0.6);
+		expect(pickAnticipationSeconds(seq(0.99, 1))).toBeCloseTo(1.5);
+	});
+
+	it('always stays within 0.3–1.5s', () => {
+		for (let i = 0; i < 1000; i++) {
+			const s = pickAnticipationSeconds();
+			expect(s).toBeGreaterThanOrEqual(0.3);
+			expect(s).toBeLessThanOrEqual(1.5);
+		}
 	});
 });

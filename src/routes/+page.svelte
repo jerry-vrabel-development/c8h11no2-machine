@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import Chamber from '#lib/components/Chamber.svelte';
 	import CreatureCard from '#lib/components/CreatureCard.svelte';
 	import DebugPanel from '#lib/components/DebugPanel.svelte';
 	import PullLever from '#lib/components/PullLever.svelte';
@@ -13,6 +14,13 @@
 	} from '#lib/engine/engine.ts';
 	import { cryptoRng } from '#lib/engine/rng.ts';
 	import {
+		ATOM_KINDS,
+		emptyLab,
+		receiveAtoms,
+		type Atoms,
+		type LabState
+	} from '#lib/engine/synthesis.ts';
+	import {
 		loadGame,
 		openGameDb,
 		resetGame,
@@ -23,6 +31,7 @@
 	import {
 		counterAfterTick,
 		settleEndMs,
+		pickAnticipationSeconds,
 		settleTicks,
 		tierByName,
 		type Tier,
@@ -42,10 +51,22 @@
 	let settled = $state(initialEngineState);
 	/** Reservoir news for the last pull, announced to screen readers. */
 	let reservoirNews = $state<string | null>(null);
+	/** Atoms and compounds; updated with each pull, like the engine state. */
+	let lab = $state<LabState>(emptyLab);
+	/** Set when a pull reveals a new formula to try. */
+	let labNews = $state<string | null>(null);
+	/** '+1 C', '+8 C +11 H +1 N +2 O' */
+	const atomGain = (atoms: Atoms) =>
+		ATOM_KINDS.filter((k) => atoms[k] > 0)
+			.map((k) => `+${atoms[k]} ${k}`)
+			.join(' ');
 	let target = $derived(reservoirTarget(settled.reservoirsFilled));
 	const fmt = (n: number) => n.toLocaleString('en-US');
 	const rng = cryptoRng();
 	let busy = $state(false);
+	/** What the chamber is doing: resting, building up, or showing a result. */
+	let phase = $state<'idle' | 'charging' | 'reveal'>('idle');
+	let chargeMs = $state(0);
 
 	// Saving (IndexedDB). Until the save is read, PULL waits.
 	let db: GameDb | null = null;
@@ -54,7 +75,7 @@
 	let canSave = $state(false);
 	/** A plain-words note about saving, when something isn't normal. */
 	let storageNote = $state<string | null>(null);
-	let audioStatus = $state('press PULL to start the sound');
+	let audioStatus = $state('sound on pull');
 
 	let skipAnticipation = $state(false);
 	let anticipationSeconds = $state<number | null>(null);
@@ -113,6 +134,7 @@
 			} else {
 				engineState = loaded.engine;
 				settled = loaded.engine;
+				lab = loaded.lab;
 				shown = settled.molecules;
 				canSave = true;
 			}
@@ -142,6 +164,7 @@
 		if (loaded.status === 'corrupt') return;
 		engineState = loaded.engine;
 		settled = loaded.engine;
+		lab = loaded.lab;
 		shown = settled.molecules;
 		revealed = null;
 		lastPull = null;
@@ -157,7 +180,7 @@
 			a = await ensureAudio();
 		} catch (error) {
 			console.error(error);
-			audioStatus = 'sound could not start — try again';
+			audioStatus = 'no sound — try again';
 			busy = false;
 			return;
 		}
@@ -165,6 +188,7 @@
 		// awards nothing and doesn't count as a pull.
 		let tier: TierDef;
 		let result: PullResult | null = null;
+		let newFormulas = 0;
 		if (forced) {
 			tier = tierByName(forced);
 		} else {
@@ -186,18 +210,34 @@
 			}
 			engineState = next.state;
 			result = next.result;
+			const before = lab.known.length;
+			lab = receiveAtoms(lab, result.atoms);
+			newFormulas = lab.known.length - before;
 			tier = tierByName(result.tier);
 		}
 		// Clear the stage: the anticipation plays over nothing, the card arrives at the reveal.
 		revealed = null;
 		lastPull = result;
 		reservoirNews = null;
+		labNews = null;
 		const amount = result?.molecules ?? 0;
 		const ticks = result ? settleTicks(tier, amount) : tier.maxTicks;
 
-		// Acts 1 + 2: anticipation and drop
-		if (!skipAnticipation) await a.playAnticipationAndDrop(anticipationSeconds ?? undefined);
+		// Acts 1 + 2: anticipation and drop. The chamber's build-up and the sound
+		// share one duration, and look the same whatever the result.
+		if (skipAnticipation) {
+			phase = 'idle';
+		} else {
+			const seconds = anticipationSeconds ?? pickAnticipationSeconds();
+			chargeMs = Math.round(seconds * 1000);
+			phase = 'charging';
+			await Promise.all([
+				a.playAnticipationAndDrop(seconds),
+				new Promise((resolve) => setTimeout(resolve, chargeMs))
+			]);
+		}
 		revealed = tier;
+		phase = 'reveal';
 
 		// Act 3: bloom. Not awaited: on high tiers the ticks overlap it.
 		// A failed bloom loses one sound; the pull still finishes.
@@ -217,6 +257,12 @@
 			if (result?.filledReservoir) {
 				reservoirNews = `Reservoir #${result.filledReservoir} filled. Your next pull is a guaranteed Mythic.`;
 			}
+			if (newFormulas > 0) {
+				labNews =
+					newFormulas === 1
+						? 'You have the atoms for a new formula. See synthesis.'
+						: `You have the atoms for ${newFormulas} new formulas. See synthesis.`;
+			}
 			busy = false;
 		});
 	}
@@ -232,7 +278,10 @@
 			}
 		}
 		settled = initialEngineState;
+		lab = emptyLab;
 		reservoirNews = null;
+		labNews = null;
+		phase = 'idle';
 		shown = 0;
 		revealed = null;
 		lastPull = null;
@@ -262,62 +311,67 @@
 <svelte:document onvisibilitychange={onVisibilityChange} />
 
 <div class="app">
-	<header class="header">
+	<header class="top">
 		<h1 class="title">
 			<span class="formula">C<sub>8</sub>H<sub>11</sub>NO<sub>2</sub></span>
 			<span class="subtitle">dopamine synthesis engine</span>
 		</h1>
-	</header>
-
-	<main class="stage">
-		<!-- Announced to screen readers; the tier is named in words, never by colour alone. -->
-		<div class="reveal" aria-live="polite">
-			{#if revealed}
-				<span class="tier-name" style:color="var(--c-{revealed.name})">{revealed.label}</span>
-				{#if lastPull}
-					{#if lastPull.reservoirReward}
-						<span class="card-line reward">reservoir reward</span>
-					{/if}
-					<div class="pulled-card">
-						<CreatureCard
-							creature={creatureById(lastPull.creatureId)}
-							edition={lastPull.edition}
-							size={96}
-						/>
-					</div>
-				{:else}
-					<span class="card-line">forced from the debug panel · not counted</span>
-				{/if}
-			{:else if !busy && settled.pullCount === 0}
-				<span class="hint">pull to synthesise a creature</span>
-			{/if}
-		</div>
-
-		<PullLever disabled={busy || loading} held={busy} onpull={() => void pull()} />
-
-		<div class="counter-wrap">
-			<span class="counter-label">molecules</span>
+		<div class="count">
 			<span class="counter">{fmt(shown)}</span>
+			<span class="counter-label">molecules</span>
 		</div>
-
 		<div class="reservoir">
 			<label class="reservoir-label" for="reservoir">
 				reservoir #{settled.reservoirsFilled + 1}
 			</label>
-			<progress id="reservoir" max={target} value={settled.reservoirLevel}></progress>
 			<span class="reservoir-count">{fmt(settled.reservoirLevel)} / {fmt(target)}</span>
-			<p class="reservoir-news" aria-live="polite">{reservoirNews ?? ''}</p>
+			<progress id="reservoir" max={target} value={settled.reservoirLevel}></progress>
+		</div>
+	</header>
+
+	<main class="machine">
+		<Chamber {phase} {chargeMs} tier={revealed?.name ?? null}>
+			<!-- Announced to screen readers; the tier is named in words, never by colour alone. -->
+			<div class="reveal" aria-live="polite">
+				{#if revealed}
+					<span class="tier-name" style:color="var(--c-{revealed.name})">{revealed.label}</span>
+					{#if lastPull}
+						<span class="card-line atoms">{atomGain(lastPull.atoms)} for synthesis</span>
+						{#if lastPull.reservoirReward}
+							<span class="card-line reward">reservoir reward</span>
+						{/if}
+						<div class="pulled-card">
+							<CreatureCard
+								creature={creatureById(lastPull.creatureId)}
+								edition={lastPull.edition}
+								size={96}
+							/>
+						</div>
+					{:else}
+						<span class="card-line">forced from the debug panel · not counted</span>
+					{/if}
+				{:else if !busy && settled.pullCount === 0}
+					<span class="hint">pull the lever</span>
+				{/if}
+			</div>
+		</Chamber>
+
+		<div class="lever-column">
+			<PullLever disabled={busy || loading} held={busy} onpull={() => void pull()} />
 		</div>
 
-		{#if storageNote}
-			<p class="storage-note" role="status">{storageNote}</p>
-		{/if}
+		<div class="notes">
+			<p class="reservoir-news" aria-live="polite">{reservoirNews ?? labNews ?? ''}</p>
+			{#if storageNote}
+				<p class="storage-note" role="status">{storageNote}</p>
+			{/if}
+		</div>
 	</main>
 
 	<footer class="footer">
 		<nav class="links" aria-label="More">
-			<a class="lab-link" href={resolve('/collection')}>collection →</a>
-			<a class="lab-link" href={resolve('/creatures')}>creature lab →</a>
+			<a href={resolve('/collection')}>collection</a>
+			<a href={resolve('/synthesis')}>synthesis</a>
 		</nav>
 		<span class="audio-status">{audioStatus}</span>
 	</footer>
@@ -334,22 +388,33 @@
 />
 
 <style>
+	/* One screen, no scrolling: top strip, the machine, the footer. */
 	.app {
-		min-height: 100vh;
+		height: 100vh;
+		height: 100dvh;
+		min-height: 560px;
+		max-width: 640px;
+		margin: 0 auto;
 		display: grid;
+		/* minmax(0, …): columns may shrink below their content, so long text
+		   truncates instead of widening the page past the screen. */
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto 1fr auto;
 	}
 
-	/* ── Header ── */
-	.header {
-		padding: 24px 32px;
+	/* ── Top strip ── */
+	.top {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 6px 12px;
+		padding: 12px 16px 10px;
 		border-bottom: 1px solid var(--border);
 	}
 	.title {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 4px 16px;
+		flex-direction: column;
+		gap: 2px;
 	}
 	.formula {
 		font-size: 15px;
@@ -362,110 +427,49 @@
 		vertical-align: sub;
 	}
 	.subtitle {
-		font-size: 11px;
+		font-size: 9px;
 		font-weight: 400;
 		color: var(--text-mid);
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
 	}
-
-	/* ── Stage ── */
-	/* Anchored to the top, not centred: anything that appears below the button
-	   (a note, the reservoir message) must not move it. */
-	.stage {
+	.count {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		justify-content: flex-start;
-		gap: 32px;
-		padding: 40px 24px;
-	}
-	/* A fixed space for the reveal, so the PULL button never moves when the stage
-	   clears or a card arrives. Sized for the tallest card (317.5px at size 96,
-	   measured 2026-12-10) plus the tier name and the reward line. min-height,
-	   so a taller future card grows the space instead of overlapping the button;
-	   the e2e test then flags the moving button. */
-	.reveal {
-		min-height: 380px;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: flex-start;
-		gap: 8px;
-	}
-	.hint {
-		margin-top: 150px;
-		font-size: 11px;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--text-mid);
-	}
-	.card-line {
-		font-size: 11px;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--text-mid);
-	}
-	.tier-name {
-		font-size: 22px;
-		font-weight: 600;
-		letter-spacing: 0.18em;
-		text-transform: uppercase;
-	}
-
-	/* ── Counter ── */
-	.counter-wrap {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 4px;
-	}
-	.counter-label {
-		font-size: 10px;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--text-mid);
+		align-items: flex-end;
 	}
 	.counter {
-		font-size: 32px;
+		font-size: 22px;
 		font-weight: 300;
 		color: var(--text-bright);
-		letter-spacing: 0.08em;
-		/* Fixed-width digits so the layout doesn't shift as the number grows. */
+		letter-spacing: 0.06em;
 		font-variant-numeric: tabular-nums;
-		min-width: 5ch;
-		text-align: center;
 	}
-
-	/* ── Reservoir ── */
-	.reservoir {
-		display: grid;
-		grid-template-columns: auto auto;
-		justify-content: space-between;
-		gap: 6px 16px;
-		width: min(320px, 100%);
-	}
+	.counter-label,
 	.reservoir-label,
 	.reservoir-count {
-		font-size: 10px;
+		font-size: 9px;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
 		color: var(--text-mid);
 	}
+	.reservoir {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 4px 8px;
+	}
 	.reservoir-count {
-		grid-row: 1;
-		grid-column: 2;
 		font-variant-numeric: tabular-nums;
-		justify-self: end;
 	}
 	/* The count is always written out next to the bar: never the bar alone. */
 	progress {
 		grid-column: 1 / -1;
 		width: 100%;
-		height: 8px;
+		height: 6px;
 		appearance: none;
 		border: 1px solid var(--border);
-		border-radius: 4px;
+		border-radius: 3px;
 		background: var(--surface);
 		overflow: hidden;
 	}
@@ -478,74 +482,131 @@
 	progress::-moz-progress-bar {
 		background: var(--text);
 	}
-	.reservoir-news {
-		grid-column: 1 / -1;
-		min-height: 1.5em;
-		font-size: 11px;
-		letter-spacing: 0.06em;
-		color: var(--text-bright);
-		text-align: center;
+
+	/* ── The machine: chamber + lever, side by side ── */
+	.machine {
+		position: relative;
+		min-height: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 8px;
+		padding: 12px 8px 12px 12px;
 	}
-	.storage-note {
-		max-width: 40ch;
-		padding: 10px 14px;
-		border: 1px solid var(--border);
-		border-radius: 4px;
-		font-size: 11px;
-		line-height: 1.5;
-		color: var(--text-bright);
-		text-align: center;
+	.lever-column {
+		display: flex;
+		align-items: center;
 	}
+	.reveal {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+	}
+	.tier-name {
+		font-family: 'Silkscreen', var(--font);
+		font-size: 20px;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+	.card-line {
+		font-size: 11px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--text-mid);
+	}
+	.card-line.reward {
+		color: var(--text-bright);
+	}
+	.hint {
+		font-size: 11px;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--text-mid);
+	}
+	/* The card rises out of the chamber. */
 	.pulled-card {
-		animation: card-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+		animation: card-rise 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 	}
-	@keyframes card-in {
+	@keyframes card-rise {
 		from {
 			opacity: 0;
-			transform: translateY(12px) scale(0.96);
+			transform: translateY(40px) scale(0.85);
 		}
 		to {
 			opacity: 1;
 			transform: none;
 		}
 	}
-	.links {
+
+	/* News sits over the bottom of the chamber, so it never moves the lever. */
+	.notes {
+		position: absolute;
+		left: 20px;
+		right: 92px;
+		bottom: 20px;
 		display: flex;
-		gap: 16px;
-		flex-wrap: wrap;
+		flex-direction: column;
+		gap: 6px;
+		pointer-events: none;
 	}
-	.card-line.reward {
+	.reservoir-news:empty {
+		display: none;
+	}
+	.reservoir-news,
+	.storage-note {
+		padding: 8px 10px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		background: #0e1116ee;
+		font-size: 11px;
+		line-height: 1.45;
 		color: var(--text-bright);
+		text-align: center;
+		pointer-events: auto;
 	}
 
 	/* ── Footer ── */
+	/* One line, fixed height: a change in the status text must not resize the chamber. */
 	.footer {
-		/* Right padding keeps the status clear of the DBG button on small screens. */
-		padding: 16px 88px 16px 32px;
-		border-top: 1px solid var(--border);
+		height: 44px;
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
+		gap: 12px;
+		/* Right padding keeps the status clear of the DBG button. */
+		padding: 10px 76px 10px 16px;
+		border-top: 1px solid var(--border);
+	}
+	.links {
+		display: flex;
 		gap: 16px;
+		flex-shrink: 0;
+		white-space: nowrap;
 	}
-	.lab-link {
-		font-size: 10px;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		color: var(--text-mid);
+	.audio-status {
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
-	.lab-link:hover {
-		color: var(--text);
-	}
-	@media (min-width: 768px) {
-		.footer {
-			padding-right: 32px;
-		}
-	}
+	.links a,
 	.audio-status {
 		font-size: 10px;
 		letter-spacing: 0.12em;
-		color: var(--text-mid);
 		text-transform: uppercase;
+		color: var(--text-mid);
+	}
+	.links a {
+		display: inline-block;
+		padding: 6px 0;
+	}
+	.links a:hover {
+		color: var(--text);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.pulled-card {
+			animation: none;
+		}
 	}
 </style>

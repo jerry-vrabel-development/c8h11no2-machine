@@ -4,8 +4,18 @@ All notable changes to this project. Dates are when the change reached `main`.
 
 ## Unreleased
 
+### Added
+
+- **Synthesis.** Every pull now gives atoms of its creature's family (more for rarer tiers; a Mythic gives a whole dopamine molecule's worth). Spend them on the new synthesis page to make 18 real compounds, from H₂ and water to caffeine, ending with dopamine made the body's way (phenylalanine → tyrosine → L-DOPA → dopamine + CO₂). A formula shows up once you have the atoms for it; its name and a real fact once you make it. Synthesis gives nothing back to the pull odds (decisions.md, 2026-12-23).
+- The reveal says what atoms the pull gave, and the machine mentions when you have the atoms for a new formula.
+- Saved games move to schema version 2: older saves get the atoms their pulls would have given.
+
 ### Changed
 
+- The machine's footer links to collection and synthesis; the creature lab is linked from the collection page.
+- **The machine fits one screen** (down to 360×740, no scrolling): a top strip with the formula, molecule count and reservoir; a reaction chamber with the lever beside it; one-line footer. The card now lands in the chamber, in front of you.
+- **A visual build-up**: the chamber glows, bubbles and shakes while the C, H, N and O atoms spiral inwards, lasting exactly as long as the anticipation sound; then a flash on the drop and a burst in the tier's colour (longer for rarer tiers) as the card rises. The build-up is the same on every pull, whatever the result. Reduced motion: a simple glow and fade.
+- The anticipation length is picked in one place (`pickAnticipationSeconds`), shared by the sound and the chamber.
 - **The PULL button is now a pull lever** (GDD: "Pull lever"): a knob in a slot that can be dragged down, or tapped, clicked, or pressed with Enter or Space. Let go of a drag early and it springs back without pulling. It stays down while a pull runs and springs up when the next one is ready. Still a real button for keyboards and screen readers ("PULL, button").
 - Four e2e tests for the lever: full drag, early release, keyboard, held while pulling.
 

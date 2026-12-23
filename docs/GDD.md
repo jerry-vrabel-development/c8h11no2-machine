@@ -102,6 +102,10 @@ A "complete set" = every creature × every edition. ~30 creatures × 5 editions 
 
 **Molecules cannot be spent.** They are pure progress markers. (Could change post-v1 — e.g., "10 molecules for a guaranteed Uncommon+ pull.")
 
+### 5a. Atoms and synthesis (added 2026-12-23)
+
+Molecules still can't be spent. Each pull also gives **atoms** of its creature's family (Common/Uncommon 1, Rare 3, Epic 5, Legendary 8; a Mythic gives 8 C + 11 H + 1 N + 2 O), spent on the synthesis page to make real compounds, ending with dopamine itself. Rules, measured rates and the reasoning: decisions.md, "Synthesis: atoms from pulls make real compounds". Recipes: `src/lib/engine/synthesis.ts`.
+
 ## 6. Pull economy
 
 **Decision needed — pick one:**
