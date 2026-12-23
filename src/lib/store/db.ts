@@ -28,7 +28,7 @@ import {
 	synthesize,
 	type LabState
 } from '../engine/synthesis.ts';
-import { CREATURES } from '../creatures/creatures.ts';
+import { CREATURES, creatureUnlockedBy } from '../creatures/creatures.ts';
 
 export const DB_NAME = 'c8h11no2-machine';
 /** Pull history kept, newest first; older pulls are dropped (tech spec: rolling 1,000). */
@@ -213,7 +213,12 @@ export async function savePull(
 }
 
 export type SynthesisResult =
-	| { readonly status: 'made'; readonly lab: LabState }
+	| {
+			readonly status: 'made';
+			readonly lab: LabState;
+			/** Creatures this made unlock for the first time; each one's card was added. */
+			readonly unlocked: readonly string[];
+	  }
 	| { readonly status: 'cannot'; readonly lab: LabState }
 	| { readonly status: 'no-game' };
 
@@ -222,9 +227,13 @@ export type SynthesisResult =
  * saved, not from what a page last showed, so two tabs can't spend the same
  * atoms twice. 'cannot' (nothing written) when the saved lab can't make it.
  */
-export async function saveSynthesis(db: GameDb, recipeId: string): Promise<SynthesisResult> {
-	const tx = db.transaction('profile', 'readwrite');
-	const profile = await tx.store.get('me');
+export async function saveSynthesis(
+	db: GameDb,
+	recipeId: string,
+	now: number = Date.now()
+): Promise<SynthesisResult> {
+	const tx = db.transaction(['profile', 'cards'], 'readwrite');
+	const profile = await tx.objectStore('profile').get('me');
 	if (!profile) {
 		await tx.done;
 		return { status: 'no-game' };
@@ -237,8 +246,28 @@ export async function saveSynthesis(db: GameDb, recipeId: string): Promise<Synth
 		await tx.done;
 		return { status: 'cannot', lab: saved };
 	}
-	await Promise.all([tx.store.put({ ...profile, lab }, 'me'), tx.done]);
-	return { status: 'made', lab };
+	// A compound made for the first time unlocks its creature, and gives its first card.
+	const unlocked = Object.keys(lab.made)
+		.filter((id) => !(id in saved.made))
+		.map((id) => creatureUnlockedBy(id)?.id)
+		.filter((id) => id !== undefined);
+	const cards = tx.objectStore('cards');
+	const pullNumber = profile.engine.pullCount;
+	const gifts = await Promise.all(
+		unlocked.map(async (creatureId) =>
+			addToCard(
+				await cards.get(cardKey(creatureId, 'standard')),
+				{ creatureId, edition: 'standard', pullNumber },
+				now
+			)
+		)
+	);
+	await Promise.all([
+		tx.objectStore('profile').put({ ...profile, lab }, 'me'),
+		...gifts.map((card) => cards.put(card)),
+		tx.done
+	]);
+	return { status: 'made', lab, unlocked };
 }
 
 export function cardKey(creatureId: string, edition: Edition): string {

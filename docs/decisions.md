@@ -27,6 +27,23 @@
 
 ## Entries
 
+### 2026-12-23 — Synthesis unlocks creatures
+
+**Decision:** Seven creatures are locked until you make a compound: Swamp Bubble (CH₄, Carbon Common), Dewdrop (H₂O, Hydrogen Common), Whiff (NH₃, Nitrogen Uncommon), Giggle Gas (N₂O, Nitrogen Uncommon), Fizzwick (H₂O₂, Oxygen Uncommon), Ozone Wisp (O₃, Oxygen Rare) and Sapling Spirit (glucose, Oxygen Epic). Making the compound the first time gives you the creature's card, in the same save, and from then on it can come up in pulls. Two recipes were added for them: N₂O and O₃.
+
+**Context:** Jerry's review: the loop only ran one way. Cards fed molecules and atoms, but nothing made in synthesis touched the collection. Unlocks close the loop: pulls → atoms → compounds → new creatures → pulls. Jerry approved the creatures and chose tiers that match the effort (median ~10 pulls for methane or water, ~33 for ozone, ~65 for glucose).
+
+**Rules:**
+- Unlocks add to what you can find; they don't improve odds. Each tier's rate stays as published. An unlocked creature shares its tier, weighted by family like any other, so the creatures already in that tier come up a little less often. The collection shows each player's own odds, and locked creatures show what to make.
+- No unlock is Legendary or Mythic (tested): synthesis can't buy the top tiers.
+- An unlock is permanent: it's recorded by the compound being made, which never un-happens.
+
+**Alternatives considered:** joining pulls only, with no card on making (less payoff); breaking duplicate cards into atoms (makes cards a resource, but nudges pulling for atoms; parked).
+
+**Revisit when:** more creatures are written, or if players feel the base creatures thin out too much.
+
+---
+
 ### 2026-12-23 — Synthesis: atoms from pulls make real compounds
 
 **Decision:** Every pull also gives atoms of its creature's family: 1 for a Common or Uncommon, 3 for a Rare, 5 for an Epic, 8 for a Legendary, and a Mythic (always Dopamine) gives one dopamine molecule's worth (8 C, 11 H, 1 N, 2 O). Atoms are spent on a synthesis page to make real compounds. A formula is revealed (formula shown, name hidden) the first time you have the atoms for it, or, for a recipe made from compounds, once you've made each ingredient; it stays revealed. The name and one line of real chemistry appear once you make it. The chain ends at dopamine, made the body's way: phenylalanine → tyrosine (+O) → L-DOPA (+O) → dopamine, giving off CO₂.

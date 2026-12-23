@@ -49,7 +49,7 @@ test('pull → reveal → card → collection, saved across a reload', async ({ 
 
 	await page.getByRole('link', { name: /collection/ }).click();
 	await expect(page.getByRole('heading', { name: 'Collection' })).toBeVisible();
-	await expect(page.getByText(/of 13 creatures found/)).toBeVisible();
+	await expect(page.getByText(/of 20 creatures found/)).toBeVisible();
 	await expect(page.getByText(/· 6 pulls/)).toBeVisible();
 
 	// Every pull is counted somewhere in the collection.
@@ -359,6 +359,31 @@ test.describe('synthesis', () => {
 			page.locator('.recipe').filter({ has: page.getByText(name, { exact: true }) });
 		await expect(recipe('Dopamine')).toContainText('have 1');
 		await expect(recipe('Carbon dioxide')).toContainText('have 1');
+	});
+
+	test('making water unlocks Dewdrop: its card now, and in pulls from then on', async ({
+		page
+	}) => {
+		await seedLab(page, { C: 0, H: 2, N: 0, O: 1 });
+		await page.goto('./collection');
+		const dewdrop = page.getByRole('article', { name: /Locked: a Common Hydrogen creature/ });
+		await expect(page.getByText('make H₂O in synthesis to unlock')).toBeVisible();
+		await expect(dewdrop).toHaveCount(1);
+
+		await page.goto('./synthesis');
+		const water = page.locator('.recipe', { hasText: 'H₂O' }).first();
+		await expect(water).toContainText('Making this unlocks a creature');
+		await page.getByRole('button', { name: 'Make H₂O' }).click();
+		await expect(page.getByText(/New creature: Dewdrop joins the machine/)).toBeVisible();
+		await expect(water).toContainText('Unlocked Dewdrop');
+
+		await page.goto('./collection');
+		await expect(page.getByRole('article', { name: /Dewdrop/ })).toBeVisible();
+		await expect(page.getByText('make H₂O in synthesis to unlock')).toHaveCount(0);
+		await expect(page.getByText('make CH₄ in synthesis to unlock')).toBeVisible();
+		expect(
+			(await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations.map((v) => v.id)
+		).toEqual([]);
 	});
 
 	test('says so when there are no formulas yet', async ({ page }) => {

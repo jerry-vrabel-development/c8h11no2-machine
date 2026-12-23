@@ -6,6 +6,8 @@ All notable changes to this project. Dates are when the change reached `main`.
 
 ### Added
 
+- **Synthesis unlocks creatures.** Seven new creatures (Swamp Bubble, Dewdrop, Whiff, Giggle Gas, Fizzwick, Ozone Wisp, Sapling Spirit) are locked until you make their compound. Making it the first time gives you the card, and from then on it can come up in pulls. Tier rates don't change; the collection shows your own odds and what to make for each locked creature (decisions.md).
+- Two new recipes: nitrous oxide (N₂O) and ozone (O₃). Card bible entries and procedural sprites for the seven creatures.
 - **Synthesis.** Every pull now gives atoms of its creature's family (more for rarer tiers; a Mythic gives a whole dopamine molecule's worth). Spend them on the new synthesis page to make 18 real compounds, from H₂ and water to caffeine, ending with dopamine made the body's way (phenylalanine → tyrosine → L-DOPA → dopamine + CO₂). A formula shows up once you have the atoms for it; its name and a real fact once you make it. Synthesis gives nothing back to the pull odds (decisions.md, 2026-12-23).
 - The reveal says what atoms the pull gave, and the machine mentions when you have the atoms for a new formula.
 - Saved games move to schema version 2: older saves get the atoms their pulls would have given.

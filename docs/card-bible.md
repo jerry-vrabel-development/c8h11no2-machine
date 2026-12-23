@@ -83,8 +83,18 @@
 - **Flavor text:** *"Roll a sheet of me up tight and I'm stronger than steel."*
 - **Lore hook:** Carbon nanotubes are graphene sheets rolled into cylinders, far stronger than steel for their weight.
 
-### C-04 through C-08 — TBD
-_Suggested directions: charcoal critter, fullerene (soccer-ball shape), coal lump, organic chain wiggler, methane bubble._
+### C-04 — Swamp Bubble
+- **Family:** Carbon
+- **Rarity:** Common
+- **Unlocked by:** making methane (CH₄) in synthesis. Until then it can't come up in pulls; the first time you make it, you get this card.
+- **Visual:** A lumpy green bubble rising out of a patch of mud, with a sleepy face and smaller bubbles escaping above it.
+- **Animation idle:** Bobs slowly, as if about to float off.
+- **Flavor text:** *"I'm what the marsh breathes out. Don't light a match."*
+- **Lore hook:** Methane bubbles up from wetlands, where microbes break down plants without oxygen.
+- **Shiny:** will-o-the-wisp violet
+
+### C-05 through C-08 — TBD
+_Suggested directions: charcoal critter, fullerene (soccer-ball shape), coal lump, organic chain wiggler._
 
 ---
 
@@ -111,8 +121,18 @@ _Suggested directions: charcoal critter, fullerene (soccer-ball shape), coal lum
 - **Flavor text:** *"Here today. Half here in twelve years."*
 - **Lore hook:** Tritium is hydrogen with two extra neutrons. It's radioactive, with a half-life of about 12.3 years, and powers glowing exit signs and watch dials.
 
-### H-03 through H-08 — TBD
-_Suggested directions: water-droplet sprite, sun flare wisp, balloon spirit, plasma serpent, fusion star (Epic)._
+### H-03 — Dewdrop
+- **Family:** Hydrogen
+- **Rarity:** Common
+- **Unlocked by:** making water (H₂O) in synthesis. Until then it can't come up in pulls; the first time you make it, you get this card.
+- **Visual:** A clear water droplet with two tiny round hydrogen hands, wobbling like jelly.
+- **Animation idle:** Ripples like a drop on a leaf.
+- **Flavor text:** *"Two of us and one oxygen, and suddenly there's an ocean."*
+- **Lore hook:** Water is two hydrogen atoms bonded to one oxygen.
+- **Shiny:** honey drop
+
+### H-04 through H-08 — TBD
+_Suggested directions: sun flare wisp, balloon spirit, plasma serpent, fusion star (Epic)._
 
 ---
 
@@ -131,8 +151,28 @@ _Suggested directions: water-droplet sprite, sun flare wisp, balloon spirit, pla
   - Shiny: violet plasma
   - Gold: gilded lightning crown
 
-### N-02 through N-06 — TBD
-_Suggested directions: ammonia cloud, laughing-gas spirit (literally laughs on tap), liquid-nitrogen ghost, atmosphere wisp (Epic — represents the 78% of air), nitrate root critter._
+### N-02 — Whiff
+- **Family:** Nitrogen
+- **Rarity:** Uncommon
+- **Unlocked by:** making ammonia (NH₃) in synthesis. Until then it can't come up in pulls; the first time you make it, you get this card.
+- **Visual:** A pale, puffy cloud with a pinched nose and three little wisps trailing below it.
+- **Animation idle:** Bobs gently.
+- **Flavor text:** *"Smells awful. Feeds the world."*
+- **Lore hook:** Ammonia is made by the million tonnes for fertiliser, and much of the nitrogen in the food you eat passed through a factory that makes it.
+- **Shiny:** old-parchment cloud
+
+### N-03 — Giggle Gas
+- **Family:** Nitrogen
+- **Rarity:** Uncommon
+- **Unlocked by:** making nitrous oxide (N₂O) in synthesis. Until then it can't come up in pulls; the first time you make it, you get this card.
+- **Visual:** A round lilac puff with a huge toothy grin and laughing eyes, little swirls of laughter around it.
+- **Animation idle:** Bobs as if trying not to laugh.
+- **Flavor text:** *"The dentist's favourite joke."*
+- **Lore hook:** Nitrous oxide, laughing gas, has been used to dull pain since the 1840s.
+- **Shiny:** mint giggle
+
+### N-04 through N-06 — TBD
+_Suggested directions: liquid-nitrogen ghost, atmosphere wisp (Epic — represents the 78% of air), nitrate root critter._
 
 ---
 
@@ -159,8 +199,38 @@ _Suggested directions: ammonia cloud, laughing-gas spirit (literally laughs on t
 - **Flavor text:** *"Patient. Very patient. Eventually, everything is mine."*
 - **Lore hook:** Rust is iron oxide: oxygen and water slowly eating iron, given enough time.
 
-### O-03 through O-06 — TBD
-_Suggested directions: ozone wisp (triangle of three), combustion sprite (Epic), peroxide fizz, photosynthesis leaf-spirit._
+### O-03 — Fizzwick
+- **Family:** Oxygen
+- **Rarity:** Uncommon
+- **Unlocked by:** making hydrogen peroxide (H₂O₂) in synthesis. Until then it can't come up in pulls; the first time you make it, you get this card.
+- **Visual:** A white foamy blob that hisses and bubbles at the edges, fizz popping off around it.
+- **Animation idle:** Flickers and fizzes.
+- **Flavor text:** *"One oxygen too many, and I can't sit still."*
+- **Lore hook:** Hydrogen peroxide breaks down into water and oxygen, which is the fizz you see on a cut.
+- **Shiny:** orange soda
+
+### O-04 — Ozone Wisp
+- **Family:** Oxygen
+- **Rarity:** Rare
+- **Unlocked by:** making ozone (O₃) in synthesis. Until then it can't come up in pulls; the first time you make it, you get this card.
+- **Visual:** Three blue orbs joined in a bent triangle, drifting high and calm.
+- **Animation idle:** Sways slowly.
+- **Flavor text:** *"I hold the sunburn back, way up there."*
+- **Lore hook:** Ozone high in the atmosphere absorbs most of the Sun's UV-B light.
+- **Shiny:** sunset pink
+
+### O-05 — Sapling Spirit
+- **Family:** Oxygen
+- **Rarity:** Epic
+- **Unlocked by:** making glucose (C₆H₁₂O₆) in synthesis. Until then it can't come up in pulls; the first time you make it, you get this card.
+- **Visual:** A pointed green leaf with a face, glowing in sunlight and breathing out tiny oxygen bubbles.
+- **Animation idle:** Sways like a leaf in a breeze.
+- **Flavor text:** *"Sunlight in, sugar made, oxygen out."*
+- **Lore hook:** Photosynthesis turns carbon dioxide and water into glucose and gives off oxygen: where nearly all the oxygen you breathe comes from.
+- **Shiny:** autumn leaf
+
+### O-06 — TBD
+_Suggested direction: combustion sprite (Epic)._
 
 ---
 

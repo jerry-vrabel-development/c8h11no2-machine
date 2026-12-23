@@ -3,7 +3,8 @@
 	import { resolve } from '$app/paths';
 	import CreatureCard from '#lib/components/CreatureCard.svelte';
 	import CreatureSprite from '#lib/components/CreatureSprite.svelte';
-	import { CREATURES } from '#lib/creatures/creatures.ts';
+	import { CREATURES, catalogFor } from '#lib/creatures/creatures.ts';
+	import { recipeById, subscript } from '#lib/engine/synthesis.ts';
 	import { creatureOdds, type Edition } from '#lib/engine/engine.ts';
 	import { loadCollection, loadGame, openGameDb, type CardRecord } from '#lib/store/db.ts';
 	import { EDITION_LABEL, FAMILY_LABEL, tierByName } from '#lib/tiers.ts';
@@ -11,7 +12,10 @@
 	/** Rarest first: the edition a found creature is shown in. */
 	const EDITION_RANK: readonly Edition[] = ['gold', 'shiny', 'holo', 'first', 'standard'];
 	const EDITIONS_TOTAL = EDITION_RANK.length;
-	const odds = creatureOdds(CREATURES);
+	/** Compounds made in synthesis: they decide which creatures pulls can give. */
+	let made = $state<Readonly<Record<string, number>>>({});
+	/** This player's odds: unlocked creatures share their tier with the others. */
+	let odds = $derived(creatureOdds(catalogFor(made)));
 
 	let cards = $state<CardRecord[]>([]);
 	let pulls = $state(0);
@@ -27,6 +31,7 @@
 					return;
 				}
 				pulls = loaded.engine.pullCount;
+				made = loaded.lab.made;
 				cards = await loadCollection(db);
 				status = 'ready';
 			} catch (error) {
@@ -95,15 +100,23 @@
 					{:else}
 						<article
 							class="unknown"
-							aria-label="Not found yet: a {tierWord} {FAMILY_LABEL[creature.family]} creature"
+							aria-label="{odds.has(creature.id)
+								? 'Not found yet'
+								: 'Locked'}: a {tierWord} {FAMILY_LABEL[creature.family]} creature"
 						>
 							<div class="unknown-art">
 								<CreatureSprite {creature} silhouette size={96} />
 							</div>
-							<p class="unknown-name">Not found yet</p>
+							<p class="unknown-name">{odds.has(creature.id) ? 'Not found yet' : 'Locked'}</p>
 							<p class="unknown-meta">{tierWord} · {FAMILY_LABEL[creature.family]}</p>
-							<!-- Honest odds (ethics.md): the plain chance on an ordinary pull. -->
-							<p class="unknown-odds">about 1 in {oneIn(odds.get(creature.id) ?? 0)} pulls</p>
+							{#if odds.has(creature.id)}
+								<!-- Honest odds (ethics.md): the plain chance on an ordinary pull. -->
+								<p class="unknown-odds">about 1 in {oneIn(odds.get(creature.id) ?? 0)} pulls</p>
+							{:else if creature.unlockedBy}
+								<p class="unknown-odds">
+									make {subscript(recipeById(creature.unlockedBy).formula)} in synthesis to unlock
+								</p>
+							{/if}
 						</article>
 					{/if}
 				</li>

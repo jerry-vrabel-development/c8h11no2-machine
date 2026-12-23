@@ -5,7 +5,7 @@
 	import CreatureCard from '#lib/components/CreatureCard.svelte';
 	import DebugPanel from '#lib/components/DebugPanel.svelte';
 	import PullLever from '#lib/components/PullLever.svelte';
-	import { CREATURES, creatureById } from '#lib/creatures/creatures.ts';
+	import { catalogFor, creatureById } from '#lib/creatures/creatures.ts';
 	import {
 		initialEngineState,
 		pull as enginePull,
@@ -192,7 +192,8 @@
 		if (forced) {
 			tier = tierByName(forced);
 		} else {
-			const next = enginePull(engineState, rng, CREATURES);
+			// Creatures unlocked by synthesis join the pool.
+			const next = enginePull(engineState, rng, catalogFor(lab.made));
 			// Save first: the pull only counts once it's stored.
 			if (canSave && db) {
 				try {
