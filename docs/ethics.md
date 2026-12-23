@@ -33,6 +33,8 @@ If we drift from any of these, we stop being satire and become the thing we're s
 - **Session reminders** (opt-in) — "You've been pulling for 20 minutes. Want a break?" User-configurable.
 - **One-tap reset** — wipe all progress, no recovery, no guilt-tripping.
 - **No background sounds when tabbed away.** Audio pauses when the PWA loses focus.
+- **The build-up never tells.** The chamber's glow, shake and spiralling atoms look and last the same whatever the pull turns out to be: no near-misses, no tells (2026-12-23).
+- **Synthesis is a sink, not a lever.** Atoms from pulls make compounds, and compounds give nothing back to the pull loop: no odds boosts, no extra molecules, no timers or expiring recipes (decisions.md, 2026-12-23).
 - **Loud "this is satire" framing** in the about page, install prompt, and first-run experience.
 
 ## Self-awareness as a design tool

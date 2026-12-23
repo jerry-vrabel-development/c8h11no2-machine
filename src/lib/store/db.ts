@@ -19,6 +19,16 @@ import {
 	type PullResult
 } from '../engine/engine.ts';
 import type { Edition } from '../engine/engine.ts';
+import {
+	assertLab,
+	atomsForPull,
+	emptyLab,
+	receiveAtoms,
+	revealRecipes,
+	synthesize,
+	type LabState
+} from '../engine/synthesis.ts';
+import { CREATURES } from '../creatures/creatures.ts';
 
 export const DB_NAME = 'c8h11no2-machine';
 /** Pull history kept, newest first; older pulls are dropped (tech spec: rolling 1,000). */
@@ -28,6 +38,8 @@ export interface Profile {
 	/** When this browser's game was started. */
 	readonly createdAt: number;
 	readonly engine: EngineState;
+	/** Atoms and compounds for synthesis (added in schema version 2). */
+	readonly lab: LabState;
 }
 
 export interface PullRecord {
@@ -88,8 +100,35 @@ export const MIGRATIONS: readonly Migration[] = [
 		db.createObjectStore('cards', { keyPath: 'key' });
 		db.createObjectStore('badges', { keyPath: 'id' });
 		db.createObjectStore('settings');
+	},
+	// 1 → 2: synthesis (2026-12-23). Saves from before it get the atoms their
+	// pulls would have given, counted from the collection (every pull is in it).
+	(_db, tx) => {
+		const profiles = tx.objectStore('profile');
+		void Promise.all([profiles.get('me'), tx.objectStore('cards').getAll()]).then(
+			([profile, cards]) => {
+				if (profile) return profiles.put({ ...profile, lab: labFromCards(cards) }, 'me');
+			}
+		);
 	}
 ];
+
+/** The lab a save would have if every pull in `cards` had given its atoms. */
+export function labFromCards(cards: readonly CardRecord[]): LabState {
+	let lab = emptyLab;
+	for (const card of cards) {
+		const creature = CREATURES.find((c) => c.id === card.creatureId);
+		if (!creature) continue;
+		const one = atomsForPull(creature.family, creature.tier);
+		lab = receiveAtoms(lab, {
+			C: one.C * card.count,
+			H: one.H * card.count,
+			N: one.N * card.count,
+			O: one.O * card.count
+		});
+	}
+	return lab;
+}
 
 export interface OpenOptions {
 	name?: string;
@@ -108,20 +147,27 @@ export async function openGameDb(options: OpenOptions = {}): Promise<GameDb> {
 }
 
 export type LoadResult =
-	| { readonly status: 'new' | 'loaded'; readonly engine: EngineState; readonly settings: Settings }
+	| {
+			readonly status: 'new' | 'loaded';
+			readonly engine: EngineState;
+			readonly lab: LabState;
+			readonly settings: Settings;
+	  }
 	| { readonly status: 'corrupt'; readonly reason: string; readonly settings: Settings };
 
 /** Reads the saved game. A save that fails validation is reported, never repaired or overwritten. */
 export async function loadGame(db: GameDb): Promise<LoadResult> {
 	const settings = { ...defaultSettings, ...(await db.get('settings', 'settings')) };
 	const profile = await db.get('profile', 'me');
-	if (!profile) return { status: 'new', engine: initialEngineState, settings };
+	if (!profile) return { status: 'new', engine: initialEngineState, lab: emptyLab, settings };
 	try {
 		assertEngineState(profile.engine);
+		assertLab(profile.lab);
 	} catch (error) {
 		return { status: 'corrupt', reason: (error as Error).message, settings };
 	}
-	return { status: 'loaded', engine: profile.engine, settings };
+	// Recipes added in a later version are revealed for saves that can already make them.
+	return { status: 'loaded', engine: profile.engine, lab: revealRecipes(profile.lab), settings };
 }
 
 export type SaveResult = 'saved' | 'conflict';
@@ -147,7 +193,14 @@ export async function savePull(
 	const key = cardKey(result.creatureId, result.edition);
 	const card = await tx.objectStore('cards').get(key);
 	await Promise.all([
-		tx.objectStore('profile').put({ createdAt: profile?.createdAt ?? now, engine }, 'me'),
+		tx.objectStore('profile').put(
+			{
+				createdAt: profile?.createdAt ?? now,
+				engine,
+				lab: receiveAtoms(profile?.lab ?? emptyLab, result.atoms)
+			},
+			'me'
+		),
 		tx.objectStore('cards').put(addToCard(card, result, now)),
 		tx.objectStore('history').put({ pullNumber: result.pullNumber, at: now, result }),
 		// Keep the newest HISTORY_LIMIT pulls.
@@ -157,6 +210,35 @@ export async function savePull(
 		tx.done
 	]);
 	return 'saved';
+}
+
+export type SynthesisResult =
+	| { readonly status: 'made'; readonly lab: LabState }
+	| { readonly status: 'cannot'; readonly lab: LabState }
+	| { readonly status: 'no-game' };
+
+/**
+ * Makes one compound from the saved lab, in one transaction. Works from what's
+ * saved, not from what a page last showed, so two tabs can't spend the same
+ * atoms twice. 'cannot' (nothing written) when the saved lab can't make it.
+ */
+export async function saveSynthesis(db: GameDb, recipeId: string): Promise<SynthesisResult> {
+	const tx = db.transaction('profile', 'readwrite');
+	const profile = await tx.store.get('me');
+	if (!profile) {
+		await tx.done;
+		return { status: 'no-game' };
+	}
+	const saved = revealRecipes(profile.lab);
+	let lab: LabState;
+	try {
+		lab = synthesize(saved, recipeId);
+	} catch {
+		await tx.done;
+		return { status: 'cannot', lab: saved };
+	}
+	await Promise.all([tx.store.put({ ...profile, lab }, 'me'), tx.done]);
+	return { status: 'made', lab };
 }
 
 export function cardKey(creatureId: string, edition: Edition): string {

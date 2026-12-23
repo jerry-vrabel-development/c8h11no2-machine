@@ -14,6 +14,13 @@
 	} from '#lib/engine/engine.ts';
 	import { cryptoRng } from '#lib/engine/rng.ts';
 	import {
+		ATOM_KINDS,
+		emptyLab,
+		receiveAtoms,
+		type Atoms,
+		type LabState
+	} from '#lib/engine/synthesis.ts';
+	import {
 		loadGame,
 		openGameDb,
 		resetGame,
@@ -44,6 +51,15 @@
 	let settled = $state(initialEngineState);
 	/** Reservoir news for the last pull, announced to screen readers. */
 	let reservoirNews = $state<string | null>(null);
+	/** Atoms and compounds; updated with each pull, like the engine state. */
+	let lab = $state<LabState>(emptyLab);
+	/** Set when a pull reveals a new formula to try. */
+	let labNews = $state<string | null>(null);
+	/** '+1 C', '+8 C +11 H +1 N +2 O' */
+	const atomGain = (atoms: Atoms) =>
+		ATOM_KINDS.filter((k) => atoms[k] > 0)
+			.map((k) => `+${atoms[k]} ${k}`)
+			.join(' ');
 	let target = $derived(reservoirTarget(settled.reservoirsFilled));
 	const fmt = (n: number) => n.toLocaleString('en-US');
 	const rng = cryptoRng();
@@ -118,6 +134,7 @@
 			} else {
 				engineState = loaded.engine;
 				settled = loaded.engine;
+				lab = loaded.lab;
 				shown = settled.molecules;
 				canSave = true;
 			}
@@ -147,6 +164,7 @@
 		if (loaded.status === 'corrupt') return;
 		engineState = loaded.engine;
 		settled = loaded.engine;
+		lab = loaded.lab;
 		shown = settled.molecules;
 		revealed = null;
 		lastPull = null;
@@ -170,6 +188,7 @@
 		// awards nothing and doesn't count as a pull.
 		let tier: TierDef;
 		let result: PullResult | null = null;
+		let newFormulas = 0;
 		if (forced) {
 			tier = tierByName(forced);
 		} else {
@@ -191,12 +210,16 @@
 			}
 			engineState = next.state;
 			result = next.result;
+			const before = lab.known.length;
+			lab = receiveAtoms(lab, result.atoms);
+			newFormulas = lab.known.length - before;
 			tier = tierByName(result.tier);
 		}
 		// Clear the stage: the anticipation plays over nothing, the card arrives at the reveal.
 		revealed = null;
 		lastPull = result;
 		reservoirNews = null;
+		labNews = null;
 		const amount = result?.molecules ?? 0;
 		const ticks = result ? settleTicks(tier, amount) : tier.maxTicks;
 
@@ -234,6 +257,12 @@
 			if (result?.filledReservoir) {
 				reservoirNews = `Reservoir #${result.filledReservoir} filled. Your next pull is a guaranteed Mythic.`;
 			}
+			if (newFormulas > 0) {
+				labNews =
+					newFormulas === 1
+						? 'You have the atoms for a new formula. See synthesis.'
+						: `You have the atoms for ${newFormulas} new formulas. See synthesis.`;
+			}
 			busy = false;
 		});
 	}
@@ -249,7 +278,9 @@
 			}
 		}
 		settled = initialEngineState;
+		lab = emptyLab;
 		reservoirNews = null;
+		labNews = null;
 		phase = 'idle';
 		shown = 0;
 		revealed = null;
@@ -305,6 +336,7 @@
 				{#if revealed}
 					<span class="tier-name" style:color="var(--c-{revealed.name})">{revealed.label}</span>
 					{#if lastPull}
+						<span class="card-line atoms">{atomGain(lastPull.atoms)} for synthesis</span>
 						{#if lastPull.reservoirReward}
 							<span class="card-line reward">reservoir reward</span>
 						{/if}
@@ -329,7 +361,7 @@
 		</div>
 
 		<div class="notes">
-			<p class="reservoir-news" aria-live="polite">{reservoirNews ?? ''}</p>
+			<p class="reservoir-news" aria-live="polite">{reservoirNews ?? labNews ?? ''}</p>
 			{#if storageNote}
 				<p class="storage-note" role="status">{storageNote}</p>
 			{/if}
@@ -339,7 +371,7 @@
 	<footer class="footer">
 		<nav class="links" aria-label="More">
 			<a href={resolve('/collection')}>collection</a>
-			<a href={resolve('/creatures')}>creature lab</a>
+			<a href={resolve('/synthesis')}>synthesis</a>
 		</nav>
 		<span class="audio-status">{audioStatus}</span>
 	</footer>

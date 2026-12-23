@@ -27,6 +27,32 @@
 
 ## Entries
 
+### 2026-12-23 — Synthesis: atoms from pulls make real compounds
+
+**Decision:** Every pull also gives atoms of its creature's family: 1 for a Common or Uncommon, 3 for a Rare, 5 for an Epic, 8 for a Legendary, and a Mythic (always Dopamine) gives one dopamine molecule's worth (8 C, 11 H, 1 N, 2 O). Atoms are spent on a synthesis page to make real compounds. A formula is revealed (formula shown, name hidden) the first time you have the atoms for it, or, for a recipe made from compounds, once you've made each ingredient; it stays revealed. The name and one line of real chemistry appear once you make it. The chain ends at dopamine, made the body's way: phenylalanine → tyrosine (+O) → L-DOPA (+O) → dopamine, giving off CO₂.
+
+**Context:** Jerry's feedback: "when you collect certain molecules, you should be able to make something new with it." Collecting alone didn't feel like chemistry. He chose atoms from pulls as the currency and hidden-until-hinted recipes.
+
+**Measured (200,000 seeded pulls, the real catalog):** atoms per pull ≈ 0.60 C, 0.55 H, 0.25 N, 0.10 O. Oxygen is the scarce one, as in the molecule. Median pulls before you can afford: H₂ 4, CH₄ 9, H₂O 11, O₂ 22, caffeine 30, phenylalanine 31, glucose 65, the whole route to dopamine 44 (10% of players by 25, 90% by 86).
+
+**Rules kept honest:**
+- Every formula is real and every recipe balances (atoms in = atoms out, by-products included); a unit test checks both. Snapping atoms together isn't how most of these are really made: the page says so up front, and only the dopamine route follows a real pathway. The hydroxylation steps are simplified to "+1 O" (the real enzymes use O₂ and a cofactor and give off water).
+- Synthesis gives nothing back to the pull loop: no extra molecules, no reservoir boost, no better odds. It's a place to spend, not a reason to pull more (ethics.md).
+- No timers, no expiring recipes, no "only N left".
+- Atoms are saved in the same transaction as the pull; a synthesis is worked out from the saved lab inside one transaction, so two tabs can't spend the same atoms twice.
+- Saves from before synthesis get the atoms their pulls would have given, counted from the collection (schema version 2).
+
+**Alternatives considered:**
+- Spending molecules — the molecule counter is the satire's score and feeds the reservoir; spending it would turn it into a currency.
+- A reservoir boost for compounds — rejected: it makes synthesis another lever to pull harder.
+- Recipes all visible from the start — less discovery; fully hidden — no way to know what to aim for.
+
+**Trade-offs accepted:** Nitrogen comes almost entirely from Bolt Mite (the only Uncommon), so it's plentiful while Oxygen is rare; that skew follows the creature list and will shift as creatures are added. Creature unlocks from compounds are proposed but not built: they need new creatures written and approved first.
+
+**Revisit when:** creature unlocks are approved, or the creature list changes the atom rates.
+
+---
+
 > Entries before 2026-10-23 were first logged without a day; their dates are the day each entry was committed to this repo.
 
 ### 2026-12-10 — The pull control is a lever, not a button
