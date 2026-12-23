@@ -58,7 +58,10 @@
 
 <div class="page">
 	<header class="header">
-		<a class="back" href={resolve('/')}>← machine</a>
+		<nav class="nav" aria-label="Pages">
+			<a class="back" href={resolve('/')}>← machine</a>
+			<a class="back" href={resolve('/creatures')}>creature lab →</a>
+		</nav>
 		<h1>Collection</h1>
 		{#if status === 'ready'}
 			<p class="summary">
@@ -117,6 +120,11 @@
 	}
 	.header {
 		margin-bottom: 24px;
+	}
+	.nav {
+		display: flex;
+		justify-content: space-between;
+		gap: 16px;
 	}
 	.back {
 		color: var(--text-mid);
